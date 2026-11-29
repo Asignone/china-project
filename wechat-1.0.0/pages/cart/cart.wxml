@@ -1,0 +1,79 @@
+<!-- pages/cart/cart.wxml -->
+<view class="page">
+
+  <!-- 顶部安全区：胶囊同栏，不放标题 -->
+  <view class="nav-safe" style="{{navStyle}}"></view>
+
+  <!-- 空态 -->
+  <view class="empty" wx:if="{{items.length === 0}}">
+    <view class="empty-art">🏺</view>
+    <text class="empty-t">购物车还是空的</text>
+    <text class="empty-s">去市集挑选一件心仪的器物吧</text>
+    <button class="btn-primary empty-btn" bindtap="goMarket">去市集逛逛</button>
+  </view>
+
+  <!-- 列表 -->
+  <block wx:else>
+    <view class="cart-list">
+      <view class="c-item card" wx:for="{{items}}" wx:key="id">
+        <view class="ck {{item.checked ? 'on' : ''}}" data-id="{{item.id}}" bindtap="toggleOne">✓</view>
+        <view class="c-thumb" style="background:linear-gradient(150deg,{{item.hue[0]}},{{item.hue[1]}})" data-pid="{{item.productId}}" bindtap="goDetail">
+          <image src="{{item.cover}}" mode="aspectFill" class="c-img" />
+        </view>
+        <view class="c-info">
+          <view class="c-title" data-pid="{{item.productId}}" bindtap="goDetail">{{item.title}}</view>
+          <view class="c-sub">{{item.artisan}}</view>
+          <view class="c-bottom">
+            <text class="c-price">¥{{item.price}}</text>
+            <view class="c-qty">
+              <text class="c-q-btn" data-id="{{item.id}}" data-d="-1" bindtap="changeQty">−</text>
+              <text class="c-q-num">{{item.count}}</text>
+              <text class="c-q-btn" data-id="{{item.id}}" data-d="1" bindtap="changeQty">＋</text>
+            </view>
+          </view>
+        </view>
+        <view class="c-del" data-id="{{item.id}}" bindtap="onRemove">🗑</view>
+      </view>
+    </view>
+
+    <view class="service-note">✓ 匠人直发 · ✓ 七天无理由退换 · ✓ 平台仲裁</view>
+
+    <!-- 结算条 -->
+    <view class="settle">
+      <view class="all" bindtap="toggleAll">
+        <view class="ck {{allChecked && items.length ? 'on' : ''}}">✓</view>
+        <text>全选</text>
+      </view>
+      <view class="sum">
+        <text>合计：<text class="sum-price">¥{{total}}</text></text>
+        <text class="sum-freight">包邮</text>
+      </view>
+      <button class="btn-primary settle-btn" bindtap="checkout">去结算({{count}})</button>
+    </view>
+  </block>
+
+  <!-- 相似商品推荐 -->
+  <view class="rec" wx:if="{{recommend.length}}">
+    <view class="rec-head">
+      <view>
+        <text class="rec-t">{{items.length ? '猜你喜欢 · 相似作品' : '猜你喜欢 · 匠人精选'}}</text>
+        <text class="rec-s">{{items.length ? '依据购物车中的使用场景与装饰工艺推荐' : '看看大家都在买的器物'}}</text>
+      </view>
+      <text class="rec-more" bindtap="goMarket">更多 ›</text>
+    </view>
+    <scroll-view class="rec-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+      <view class="rec-card" wx:for="{{recommend}}" wx:key="id" data-id="{{item.id}}" bindtap="goDetail">
+        <view class="rc-thumb" style="background:linear-gradient(150deg,{{item.hue[0]}},{{item.hue[1]}})">
+          <image class="rc-img" src="{{item.cover}}" mode="aspectFill" lazy-load />
+          <text class="rc-lvl {{item.level}}">{{item.level === 'master' ? '大师' : item.level === 'premium' ? '优选' : '认证'}}</text>
+          <view class="rc-price-tag">¥{{item.price}}</view>
+        </view>
+        <view class="rc-t">{{item.title}}</view>
+        <view class="rc-b">
+          <text class="rc-a">{{item.artisan.name}}</text>
+          <button class="rc-add" catchtap="addRec" data-id="{{item.id}}">加入购物车</button>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+</view>

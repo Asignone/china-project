@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.admin.mapper.AdminDashboardMapper">
+
+    <!--
+      一条 SELECT 拿首屏全部计数。
+      每个子查询都独立、无 JOIN、走各自索引（idx_status_created / idx_status_published 等），
+      不会因为某个模块数据量大而把整条语句拖慢——MySQL 逐个物化子查询后汇总。
+    -->
+    <select id="selectStats"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminDashboardMapper$Stats">
+        SELECT
+            (SELECT COUNT(*) FROM user_account
+              WHERE deleted_at IS NULL) AS accounts_total,
+            (SELECT COUNT(*) FROM user_account
+              WHERE deleted_at IS NULL AND status = 'active') AS accounts_active,
+            (SELECT COUNT(*) FROM user_account
+              WHERE deleted_at IS NULL AND created_at &gt;= #{todayStart}) AS accounts_today,
+            (SELECT COUNT(*) FROM user_role r
+               JOIN user_account a ON a.id = r.user_id AND a.deleted_at IS NULL
+              WHERE r.role_code = 'artisan') AS artisans_total,
+            (SELECT COUNT(*) FROM shop WHERE deleted_at IS NULL) AS shops_total,
+            (SELECT COUNT(*) FROM shop WHERE deleted_at IS NULL AND status = 'active') AS shops_active,
+            (SELECT COUNT(*) FROM shop_application WHERE status = 'pending') AS applications_pending,
+            (SELECT COUNT(*) FROM shop_qualification_document
+              WHERE review_status = 'pending') AS qualifications_pending,
+            (SELECT COUNT(*) FROM product
+              WHERE deleted_at IS NULL AND status = 'pending') AS products_pending,
+            (SELECT COUNT(*) FROM product
+              WHERE deleted_at IS NULL AND status = 'on_sale') AS products_on_sale,
+            (SELECT COUNT(*) FROM orders WHERE status = 'unpaid') AS orders_unpaid,
+            (SELECT COUNT(*) FROM orders WHERE status = 'paid') AS orders_paid,
+            (SELECT COUNT(*) FROM orders WHERE status = 'shipped') AS orders_shipped,
+            (SELECT COUNT(*) FROM orders WHERE created_at &gt;= #{todayStart}) AS orders_today,
+            (SELECT COALESCE(SUM(paid_amount), 0) FROM orders
+              WHERE paid_at IS NOT NULL AND paid_at &gt;= #{todayStart}) AS paid_today,
+            (SELECT COUNT(*) FROM orders
+              WHERE status = 'unpaid' AND pay_expire_at IS NOT NULL
+                AND pay_expire_at &lt; #{now}) AS orders_overdue,
+            (SELECT COUNT(*) FROM aftersale_request
+              WHERE status IN ('pending', 'agreed', 'inspecting', 'refunding')) AS aftersales_open,
+            (SELECT COUNT(*) FROM dispute_case WHERE status = 'reviewing') AS disputes_open,
+            (SELECT COUNT(*) FROM order_risk_flag WHERE cleared_at IS NULL) AS risk_flags_open
+    </select>
+
+</mapper>

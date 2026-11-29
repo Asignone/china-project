@@ -1,0 +1,81 @@
+# ============================================================================
+#  执瓷后端 · Docker Compose 可执行配置
+#
+#  本文件归档在 docs/deployment/（部署资料与代码分离）。
+#  使用方式：在【项目根目录】执行
+#
+#      docker compose -f docs/deployment/compose.yaml up -d --build
+#
+#  构建上下文 = 项目根目录（.），Dockerfile 路径用 dockerfile 字段指向本目录。
+#
+#  单一环境配置体系（W8）：本地开发即唯一标准运行环境，部署到客户服务器
+#  只改配置值、不切换 Profile。因此本文件不设 SPRING_PROFILES_ACTIVE / ZHICHI_ENV。
+#  安全后门（开发登录 / Mock 支付 / Mock 微信）在部署时显式置 false。
+#
+#  环境变量：敏感密钥（JWT_SECRET / PII_PEPPER / PHONE_ENCRYPTION_KEY_V1 /
+#  DB_PASSWORD 等）一律通过同目录 .env 注入，切勿写进本文件。
+# ============================================================================
+
+services:
+  zhichi-backend:
+    build:
+      context: .
+      dockerfile: docs/deployment/Dockerfile
+    image: zhichi-backend:latest
+    container_name: zhichi-backend
+    restart: unless-stopped
+
+    # 端口外部化：默认 8080；改宿主端口只动左侧，无需重打镜像
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+
+    environment:
+      # ---------- 数据库（部署必填，禁止指向本机） ----------
+      DB_URL: ${DB_URL:?部署必须设置 DB_URL}
+      DB_USERNAME: ${DB_USERNAME:?部署必须设置 DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD:?部署必须设置 DB_PASSWORD}
+
+      # ---------- 密钥（必填，长度/格式由 StartupGuard 校验） ----------
+      JWT_SECRET: ${JWT_SECRET:?部署必须设置 JWT_SECRET}
+      PII_PEPPER: ${PII_PEPPER:?部署必须设置 PII_PEPPER}
+      PHONE_ENCRYPTION_KEY_V1: ${PHONE_ENCRYPTION_KEY_V1:?部署必须设置 PHONE_ENCRYPTION_KEY_V1}
+
+      # ---------- 跨域（部署必填，禁止通配符） ----------
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?部署必须设置 CORS_ALLOWED_ORIGINS}
+
+      # ---------- 安全后门：部署到客户一律关闭 ----------
+      DEV_LOGIN_ENABLED: "false"
+      DEV_LOGIN_CODE: ""
+      DEV_LOGIN_WHITELIST: ""
+      DEV_STEP_UP_CODE: ""
+      PAYMENT_MOCK_ENABLED: "false"
+      WECHAT_MOCK_ENABLED: "false"
+      CONTENT_ALLOW_TEST_DIRECT_ACCESS: "false"
+
+      # ---------- 短信通道（当前代码仅支持 mock，接真实服务商时改此值） ----------
+      SMS_PROVIDER: ${SMS_PROVIDER:-mock}
+
+      # ---------- 微信小程序登录（真实通道必填；留空则 login/wechat 返回 503） ----------
+      WECHAT_APPID: ${WECHAT_APPID:-}
+      WECHAT_SECRET: ${WECHAT_SECRET:-}
+      WECHAT_TIMEOUT_MS: ${WECHAT_TIMEOUT_MS:-5000}
+
+      # ---------- 媒体存储：必须挂持久化卷（见 volumes 与 MEDIA_BASE_DIR） ----------
+      MEDIA_BASE_DIR: /app/var/uploads
+      MEDIA_PUBLIC_BASE: ${MEDIA_PUBLIC_BASE:-}
+
+    # 媒体上传持久化：容器重建不丢图（对应 application.properties 的 MEDIA_BASE_DIR）
+    volumes:
+      - zhichi-uploads:/app/var/uploads
+
+    # 应用内只开 health/info；探针走 /actuator/health
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  zhichi-uploads:
+    name: zhichi-uploads

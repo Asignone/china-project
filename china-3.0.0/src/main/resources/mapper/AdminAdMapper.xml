@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.admin.mapper.AdminAdMapper">
+
+    <select id="selectPositions"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminAdMapper$PositionRow">
+        SELECT p.id, p.position_code, p.name, p.slot_count, p.pricing_model, p.enabled,
+               (SELECT COUNT(*) FROM ad_campaign c WHERE c.position_id = p.id) AS campaign_count
+        FROM ad_position p
+        ORDER BY p.id
+    </select>
+
+    <select id="selectPositionByCode"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminAdMapper$PositionRow">
+        SELECT p.id, p.position_code, p.name, p.slot_count, p.pricing_model, p.enabled,
+               (SELECT COUNT(*) FROM ad_campaign c WHERE c.position_id = p.id) AS campaign_count
+        FROM ad_position p
+        WHERE p.position_code = #{positionCode}
+    </select>
+
+    <sql id="campaignWhere">
+        WHERE 1 = 1
+        <if test="positionCode != null">
+            AND p.position_code = #{positionCode}
+        </if>
+        <if test="status != null">
+            AND c.status = #{status}
+        </if>
+        <if test="shopId != null">
+            AND c.shop_id = #{shopId}
+        </if>
+        <if test="keyword != null">
+            AND (c.title LIKE CONCAT('%', #{keyword}, '%')
+                 OR c.campaign_no LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+    </sql>
+
+    <sql id="campaignColumns">
+        c.id, c.campaign_no, c.shop_id, s.name AS shop_name, c.position_id,
+        p.position_code, p.name AS position_name,
+        c.title, c.subtitle, c.media_key, c.link_type, c.link_id, c.schedule_type,
+        c.starts_at, c.ends_at, c.budget, c.daily_budget, c.bid_amount, c.weight,
+        c.status, c.created_at, c.updated_at
+    </sql>
+
+    <select id="countCampaigns" resultType="long">
+        SELECT COUNT(*)
+        FROM ad_campaign c
+        JOIN ad_position p ON p.id = c.position_id
+        LEFT JOIN shop s ON s.id = c.shop_id
+        <include refid="campaignWhere"/>
+    </select>
+
+    <select id="selectCampaigns"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminAdMapper$CampaignRow">
+        SELECT <include refid="campaignColumns"/>
+        FROM ad_campaign c
+        JOIN ad_position p ON p.id = c.position_id
+        LEFT JOIN shop s ON s.id = c.shop_id
+        <include refid="campaignWhere"/>
+        ORDER BY c.created_at DESC, c.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="selectCampaignByNo"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminAdMapper$CampaignRow">
+        SELECT <include refid="campaignColumns"/>
+        FROM ad_campaign c
+        JOIN ad_position p ON p.id = c.position_id
+        LEFT JOIN shop s ON s.id = c.shop_id
+        WHERE c.campaign_no = #{campaignNo}
+    </select>
+
+    <select id="countByStatus" resultType="long">
+        SELECT COUNT(*) FROM ad_campaign WHERE status = #{status}
+    </select>
+
+    <select id="selectMaxCampaignNoByPrefix" resultType="java.lang.String">
+        SELECT MAX(campaign_no)
+        FROM ad_campaign
+        WHERE campaign_no LIKE CONCAT(#{prefix}, '%')
+    </select>
+
+    <insert id="insertCampaign" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO ad_campaign (campaign_no, shop_id, position_id, title, subtitle, media_key,
+                                 link_type, link_id, schedule_type, starts_at, ends_at,
+                                 budget, daily_budget, bid_amount, weight, status)
+        VALUES (#{campaignNo}, #{shopId}, #{positionId}, #{title}, #{subtitle}, #{mediaKey},
+                #{linkType}, #{linkId}, #{scheduleType}, #{startsAt}, #{endsAt},
+                #{budget}, #{dailyBudget}, #{bidAmount}, #{weight}, #{status})
+    </insert>
+
+    <update id="updateCampaign">
+        UPDATE ad_campaign
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="subtitle != null">subtitle = #{subtitle},</if>
+            <if test="mediaKey != null">media_key = #{mediaKey},</if>
+            <if test="linkType != null">link_type = #{linkType},</if>
+            <if test="linkId != null">link_id = #{linkId},</if>
+            <if test="startsAt != null">starts_at = #{startsAt},</if>
+            <if test="endsAt != null">ends_at = #{endsAt},</if>
+            <if test="weight != null">weight = #{weight},</if>
+            <if test="positionId != null">position_id = #{positionId},</if>
+            updated_at = CURRENT_TIMESTAMP(3)
+        </set>
+        WHERE campaign_no = #{campaignNo}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE ad_campaign
+        SET status = #{to}, updated_at = CURRENT_TIMESTAMP(3)
+        WHERE campaign_no = #{campaignNo}
+          AND status = #{from}
+    </update>
+
+</mapper>

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.common.audit.AdminAuditQueryMapper">
+
+    <!--
+      审计台筛选口径（计数与列表共用一份，避免"总数与列表对不上"）。
+      action / targetType / targetId 为精确匹配（审计动作码是白名单，不做模糊）；
+      时间区间用 [from, to) 之外也不做特殊处理——两端都按"含"处理，由服务层把 to 补到 23:59:59。
+    -->
+    <sql id="logWhere">
+        <where>
+            <if test="action != null">
+                AND l.action = #{action}
+            </if>
+            <if test="targetType != null">
+                AND l.target_type = #{targetType}
+            </if>
+            <if test="targetId != null">
+                AND l.target_id = #{targetId}
+            </if>
+            <if test="actorUserId != null">
+                AND l.actor_user_id = #{actorUserId}
+            </if>
+            <if test="from != null">
+                AND l.created_at &gt;= #{from}
+            </if>
+            <if test="to != null">
+                AND l.created_at &lt;= #{to}
+            </if>
+        </where>
+    </sql>
+
+    <select id="countLogs" resultType="long">
+        SELECT COUNT(*)
+        FROM admin_operation_log l
+        <include refid="logWhere"/>
+    </select>
+
+    <!--
+      只读查询：LEFT JOIN user_account 取操作人编号/昵称（便于追责）。
+      不 JOIN user_identity，不取任何 PII；before/after 是写入时已脱敏的 JSON 文本，原样返回。
+    -->
+    <select id="selectLogs"
+            resultType="com.zhichi.zhichibackend.common.audit.AdminAuditQueryMapper$AuditLogRow">
+        SELECT l.id,
+               l.actor_user_id,
+               u.user_no  AS actor_user_no,
+               u.nickname AS actor_nickname,
+               l.action,
+               l.target_type,
+               l.target_id,
+               l.before_json,
+               l.after_json,
+               l.ip,
+               l.ua,
+               l.created_at
+        FROM admin_operation_log l
+        LEFT JOIN user_account u ON u.id = l.actor_user_id
+        <include refid="logWhere"/>
+        ORDER BY l.created_at DESC, l.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+</mapper>

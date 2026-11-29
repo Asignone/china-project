@@ -1,0 +1,66 @@
+<!-- pages/logistics/logistics.wxml -->
+<view class="page" wx:if="{{info}}">
+
+  <!-- 承运信息 -->
+  <view class="panel card head">
+    <view class="hd-l">
+      <view class="hd-carrier">{{info.carrier}}</view>
+      <view class="hd-no" bindtap="copyNo">运单号 {{info.no}} <text class="cp">复制</text></view>
+    </view>
+    <view class="hd-call" bindtap="callTel">📞</view>
+  </view>
+
+  <!-- 轨迹 -->
+  <view class="panel card">
+    <view class="ph">物流轨迹</view>
+    <view class="timeline">
+      <view class="tl-item {{item.latest ? 'latest' : ''}}" wx:for="{{info.steps}}" wx:key="at">
+        <view class="tl-node">
+          <view class="tl-dot"></view>
+          <view class="tl-line" wx:if="{{index < info.steps.length - 1}}"></view>
+        </view>
+        <view class="tl-body">
+          <view class="tl-text">{{item.text}}</view>
+          <view class="tl-time">{{item.at}}</view>
+        </view>
+      </view>
+    </view>
+    <view class="signed" wx:if="{{info.signed}}">✓ 该订单已完成签收</view>
+  </view>
+
+  <!-- 收件信息 -->
+  <view class="panel card">
+    <view class="ph">收货信息</view>
+    <view class="addr">{{order.address || '景德镇市 · 陶瓷手作自提点'}}</view>
+    <view class="addr-tip">签收前请当面验货，如有破损请拍照留证并申请售后</view>
+  </view>
+
+  <!-- 商品 -->
+  <view class="panel card">
+    <view class="ph">订单商品</view>
+    <view class="op" wx:for="{{order.products}}" wx:key="id">
+      <view class="op-thumb" style="background:linear-gradient(150deg,{{item.hue[0]}},{{item.hue[1]}})">
+        <image class="op-img" src="{{item.cover}}" mode="aspectFill" />
+      </view>
+      <view class="op-info">
+        <view class="op-title">{{item.title}}</view>
+        <view class="op-meta">{{item.artisan}} · ¥{{item.price}} ×{{item.count}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="foot-acts">
+    <button class="btn-outline f-btn" bindtap="goAftersale">申请售后</button>
+    <button class="btn-primary f-btn" bindtap="goHome">继续逛逛</button>
+  </view>
+</view>
+
+<!-- 未发货：真实物流服务商接入前，明确提示，不展示空时间轴 -->
+<view class="page" wx:else>
+  <view class="empty">
+    <view class="empty-circle">📦</view>
+    <view class="empty-t">商家尚未发货</view>
+    <view class="empty-s">发货后这里会展示真实物流轨迹</view>
+    <button class="btn-primary go-btn" bindtap="goHome">继续逛逛</button>
+  </view>
+</view>

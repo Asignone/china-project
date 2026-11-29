@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.auth.mapper.AdminStepUpMapper">
+
+    <!--
+      T0-6：插入 step-up 会话。
+      uk_user_jti 保证同一 (user_id, jti) 只有 1 行：重复验证时用 ON DUPLICATE KEY UPDATE 复位，
+      不新增行（G7 判据「同一 (user_id, jti) 只有 1 行」）。
+    -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO admin_step_up_session
+            (user_id, jti, verified_at, expires_at, ip, ua)
+        VALUES
+            (#{userId}, #{jti}, CURRENT_TIMESTAMP(3), #{expiresAt}, #{ip}, #{ua})
+        ON DUPLICATE KEY UPDATE
+            id           = LAST_INSERT_ID(id),
+            verified_at  = CURRENT_TIMESTAMP(3),
+            expires_at   = VALUES(expires_at),
+            revoked_at   = NULL,
+            revoke_reason = '',
+            ip           = VALUES(ip),
+            ua           = VALUES(ua)
+    </insert>
+
+    <!-- 查有效会话：未撤销 且 未过期。过期/撤销都视为无会话 → 403/40302。 -->
+    <select id="selectValid"
+            resultType="com.zhichi.zhichibackend.module.auth.mapper.AdminStepUpMapper$AdminStepUpRow">
+        SELECT id, user_id, jti, verified_at, expires_at, revoked_at, revoke_reason, ip, ua
+        FROM admin_step_up_session
+        WHERE user_id = #{userId}
+          AND jti = #{jti}
+          AND revoked_at IS NULL
+          AND expires_at &gt; CURRENT_TIMESTAMP(3)
+        LIMIT 1
+    </select>
+
+    <update id="revokeByUserAndJti">
+        UPDATE admin_step_up_session
+        SET revoked_at = CURRENT_TIMESTAMP(3),
+            revoke_reason = #{reason}
+        WHERE user_id = #{userId}
+          AND jti = #{jti}
+          AND revoked_at IS NULL
+    </update>
+
+    <update id="revokeAllByUser">
+        UPDATE admin_step_up_session
+        SET revoked_at = CURRENT_TIMESTAMP(3),
+            revoke_reason = #{reason}
+        WHERE user_id = #{userId}
+          AND revoked_at IS NULL
+    </update>
+
+</mapper>

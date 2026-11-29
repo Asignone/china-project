@@ -1,0 +1,95 @@
+<!-- pages/checkout/checkout.wxml -->
+<view class="page">
+
+  <!-- 收货地址 -->
+  <view class="card addr" bindtap="chooseAddress">
+    <view class="addr-ico">📍</view>
+    <view class="addr-body" wx:if="{{address}}">
+      <view class="addr-line1">{{address}}</view>
+    </view>
+    <view class="addr-body addr-empty" wx:else>
+      <text class="addr-hint">请选择收货地址</text>
+    </view>
+    <text class="addr-go">›</text>
+  </view>
+
+  <!-- 商品清单 -->
+  <view class="card goods">
+    <view class="g-head">确认订单 · 一口价闪购</view>
+    <view class="g-item" wx:for="{{items}}" wx:key="id">
+      <view class="g-thumb" style="background:linear-gradient(150deg,{{item.hue[0]}},{{item.hue[1]}})">
+        <image src="{{item.cover}}" mode="aspectFill" class="g-img" />
+      </view>
+      <view class="g-info">
+        <view class="g-title">{{item.title}}</view>
+        <view class="g-sub">{{item.artisan}}</view>
+      </view>
+      <view class="g-side">
+        <view class="g-price">¥{{item.price}}</view>
+        <view class="g-qty">×{{item.count}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 留言 -->
+  <view class="card note-row">
+    <text class="note-l">给匠人的留言</text>
+    <input class="note-i" placeholder="选填，如定制/包装要求" value="{{note}}" bindinput="onNote" />
+  </view>
+
+  <!-- 优惠券 -->
+  <view class="card coupon-row" bindtap="pickCoupon">
+    <text class="cr-l">优惠券</text>
+    <block wx:if="{{selectedCoupon}}">
+      <text class="cr-mid">{{selectedCoupon._face}} · {{selectedCoupon._name}}</text>
+      <text class="cr-val">-¥{{discount}}</text>
+      <text class="cr-clear" catchtap="clearCoupon">×</text>
+    </block>
+    <block wx:elif="{{usableCoupons.length}}">
+      <text class="cr-mid cr-tip">{{usableCoupons.length}} 张可用</text>
+      <text class="cr-go">›</text>
+    </block>
+    <block wx:else>
+      <text class="cr-mid cr-tip">暂无可用券</text>
+      <text class="cr-go" bindtap="pickCoupon">去领取</text>
+    </block>
+  </view>
+
+  <view class="coupon-hint" wx:if="{{couponHint}}">{{couponHint}}</view>
+
+  <!-- 可用券快捷选择 -->
+  <block wx:if="{{usableCoupons.length && !selectedCoupon}}">
+    <view class="quick-coupons">
+      <view class="qc-row">
+        <view class="qc" wx:for="{{usableCoupons}}" wx:key="id"
+              data-id="{{item.id}}" bindtap="selectCoupon">
+          <text class="qc-f">{{item._face}}</text>
+          <text class="qc-n">{{item._name}}</text>
+          <text class="qc-d">{{item._limitText}}</text>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 金额 -->
+  <view class="card money">
+    <view class="m-row"><text>商品金额</text><text>¥{{total}}</text></view>
+    <view class="m-row" wx:if="{{discount}}"><text>优惠券减免</text><text class="minus">-¥{{discount}}</text></view>
+    <view class="m-row"><text>运费</text><text>包邮</text></view>
+    <view class="m-row"><text>平台服务</text><text>已含</text></view>
+    <view class="m-row total"><text>实付</text><text class="price">¥{{finalTotal}}</text></view>
+  </view>
+
+  <view class="rule">下单即代表同意《七天无理由退换规则》《平台交易仲裁协议》（定制作品除外）</view>
+
+  <!-- 结算条 -->
+  <view class="paybar">
+    <view class="pay-amount">
+      <text class="pa-l">共 {{count}} 件</text>
+      <view class="pa-t">合计 <text class="price big">¥{{finalTotal}}</text>
+        <text wx:if="{{discount}}" class="pa-old">¥{{total}}</text>
+      </view>
+    </view>
+    <button class="btn-primary pay-btn" bindtap="submit" disabled="{{paying}}">提交订单 · 支付</button>
+  </view>
+</view>

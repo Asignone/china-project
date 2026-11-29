@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.shop.mapper.ShopWriteMapper">
+
+    <select id="selectIdByNo" resultType="long">
+        SELECT id FROM shop WHERE shop_no = #{shopNo} AND deleted_at IS NULL
+    </select>
+
+    <select id="selectIdById" resultType="long">
+        SELECT id FROM shop WHERE id = #{id} AND deleted_at IS NULL
+    </select>
+
+    <!--
+      管理端读基础资料：**不排除 is_test**。
+      测试店铺的店主本人必须能进自己的店（B1-06 依赖 S-DEV-01），排除后管理端将无法编辑测试店。
+    -->
+    <select id="selectBasic"
+            resultType="com.zhichi.zhichibackend.module.shop.mapper.ShopWriteMapper$BasicRow">
+        SELECT s.id, s.shop_no, s.name, s.intro, s.city, s.founded_year, s.status, s.is_test
+        FROM shop s
+        WHERE s.id = #{shopId}
+          AND s.deleted_at IS NULL
+    </select>
+
+    <!-- 公开展示用：与 GET /shops、/{sid} 同口径（active + 非测试店） -->
+    <select id="selectPublicBasic"
+            resultType="com.zhichi.zhichibackend.module.shop.mapper.ShopWriteMapper$BasicRow">
+        SELECT s.id, s.shop_no, s.name, s.intro, s.city, s.founded_year, s.status, s.is_test
+        FROM shop s
+        WHERE s.id = #{shopId}
+          AND s.deleted_at IS NULL
+          AND s.status = 'active'
+          AND s.is_test = 0
+    </select>
+
+    <select id="selectMedia"
+            resultType="com.zhichi.zhichibackend.module.shop.mapper.ShopWriteMapper$MediaRow">
+        SELECT id, media_type, object_key, poster_key, duration_seconds, sort_no
+        FROM shop_profile_media
+        WHERE shop_id = #{shopId}
+        ORDER BY sort_no, id
+    </select>
+
+    <!-- null = 不改这一列；空串 = 显式清空（仅 intro/city 允许）；founded_year 用 provided 标记区分"清空" -->
+    <update id="updateBasic">
+        UPDATE shop
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="intro != null">intro = #{intro},</if>
+            <if test="city != null">city = #{city},</if>
+            <if test="foundedYearProvided">founded_year = #{foundedYear},</if>
+        </set>
+        WHERE id = #{shopId}
+          AND deleted_at IS NULL
+    </update>
+
+    <delete id="deleteMediaByType">
+        DELETE FROM shop_profile_media WHERE shop_id = #{shopId} AND media_type = #{mediaType}
+    </delete>
+
+    <insert id="insertMedia">
+        INSERT INTO shop_profile_media (shop_id, media_type, object_key, poster_key, duration_seconds, sort_no)
+        VALUES (#{shopId}, #{mediaType}, #{objectKey}, #{posterKey}, #{durationSeconds}, #{sortNo})
+    </insert>
+
+</mapper>

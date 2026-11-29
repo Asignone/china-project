@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.review.mapper.ReviewMapper">
+
+    <!--
+      R19 评价隔离：商品与店铺的可见性判定内联进 SQL——
+      商品必须 on_sale 且未软删、店铺未删，测试店铺作品默认排除。
+      仅过滤 review 表是不够的：测试商品的评价本身就挂在测试店铺下，必须经商品→店铺判定。
+    -->
+    <select id="selectByProduct"
+            resultType="com.zhichi.zhichibackend.module.review.mapper.ReviewMapper$ReviewRow">
+        SELECT r.id, r.stars, r.content, r.is_anonymous, r.created_at, u.nickname
+        FROM product_review r
+        JOIN product p ON p.id = r.product_id AND p.deleted_at IS NULL AND p.status = 'on_sale'
+        JOIN shop s ON s.id = p.shop_id AND s.deleted_at IS NULL
+        LEFT JOIN user_account u ON u.id = r.user_id AND u.deleted_at IS NULL
+        WHERE r.product_id = #{productId}
+        <if test="!includeTest">
+            AND s.is_test = 0
+        </if>
+        ORDER BY r.created_at DESC, r.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 可见性判定：与上面的取数条件完全同源，用来区分"没有评价"和"作品不可见" -->
+    <select id="countVisibleProduct" resultType="int">
+        SELECT COUNT(*)
+        FROM product p
+        JOIN shop s ON s.id = p.shop_id AND s.deleted_at IS NULL
+        WHERE p.id = #{productId}
+          AND p.deleted_at IS NULL
+          AND p.status = 'on_sale'
+        <if test="!includeTest">
+            AND s.is_test = 0
+        </if>
+    </select>
+
+    <select id="selectMedia"
+            resultType="com.zhichi.zhichibackend.module.review.mapper.ReviewMapper$MediaRow">
+        SELECT rm.review_id, rm.object_key, rm.sort_no
+        FROM review_media rm
+        WHERE rm.review_id IN
+        <foreach collection="reviewIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY rm.review_id, rm.sort_no, rm.id
+    </select>
+
+    <select id="selectTags"
+            resultType="com.zhichi.zhichibackend.module.review.mapper.ReviewMapper$TagRow">
+        SELECT rt.review_id, rt.tag_name, rt.sort_no
+        FROM review_tag rt
+        WHERE rt.review_id IN
+        <foreach collection="reviewIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY rt.review_id, rt.sort_no, rt.id
+    </select>
+
+    <select id="selectFollowups"
+            resultType="com.zhichi.zhichibackend.module.review.mapper.ReviewMapper$FollowupRow">
+        SELECT rf.review_id, rf.content, rf.created_at
+        FROM review_followup rf
+        WHERE rf.review_id IN
+        <foreach collection="reviewIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY rf.review_id, rf.created_at, rf.id
+    </select>
+
+    <!-- ==================================================================
+         W6-5 写模型
+         口径：只有「买家本人 + 订单已完成 + 该行未评价」的订单行可评。
+         product_review.uk_order_item 是唯一性仲裁者，这里的 COUNT 只用于给出可读错误。
+         ================================================================== -->
+
+    <select id="selectPendingItems"
+            resultType="com.zhichi.zhichibackend.module.review.mapper.ReviewMapper$PendingRow">
+        SELECT o.order_no AS orderNo, so.shop_order_no AS shopOrderNo, oi.id AS orderItemId,
+               oi.product_id AS productId, oi.title_snapshot AS title,
+               COALESCE(NULLIF(oi.cover_snapshot, ''),
+                        (SELECT pm.object_key FROM product_media pm
+                          WHERE pm.product_id = oi.product_id AND pm.media_type = 'image'
+                          ORDER BY FIELD(pm.media_role, 'cover', 'gallery'), pm.sort_no, pm.id
+                          LIMIT 1)) AS cover,
+               oi.shop_name_snapshot AS shopName, so.completed_at AS completedAt
+        FROM order_item oi
+        JOIN shop_orders so ON so.id = oi.shop_order_id
+        JOIN orders o ON o.id = so.order_id
+        LEFT JOIN product_review pr ON pr.order_item_id = oi.id
+        WHERE o.buyer_user_id = #{buyerId}
+          AND o.status = 'completed'
+          AND pr.id IS NULL
+        ORDER BY so.completed_at DESC, oi.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectOrderItemForReview"
+            resultType="com.zhichi.zhichibackend.module.review.mapper.ReviewMapper$OrderItemRow">
+        SELECT oi.id AS orderItemId, o.id AS orderId, o.order_no AS orderNo, o.status AS status,
+               o.buyer_user_id AS buyerUserId, oi.product_id AS productId, so.shop_id AS shopId,
+               so.id AS shopOrderId, oi.line_amount AS lineAmount, oi.title_snapshot AS title,
+               (SELECT COUNT(*) FROM product_review pr WHERE pr.order_item_id = oi.id) AS reviewed,
+               (SELECT COUNT(*) FROM product p
+                 WHERE p.id = oi.product_id AND p.deleted_at IS NULL) AS productExists
+        FROM order_item oi
+        JOIN shop_orders so ON so.id = oi.shop_order_id
+        JOIN orders o ON o.id = so.order_id
+        WHERE o.order_no = #{orderNo}
+          AND oi.product_id = #{productId}
+        LIMIT 1
+    </select>
+
+    <select id="countReviewByOrderItem" resultType="int">
+        SELECT COUNT(*) FROM product_review WHERE order_item_id = #{orderItemId}
+    </select>
+
+    <!-- 只算"这个买家自己的订单下"的评价条数：调用方已校验归属，这里再加一次 buyer 谓词 -->
+    <select id="countReviewsByOrder" resultType="int">
+        SELECT COUNT(*)
+        FROM product_review pr
+        JOIN order_item oi ON oi.id = pr.order_item_id
+        JOIN shop_orders so ON so.id = oi.shop_order_id
+        JOIN orders o ON o.id = so.order_id
+        WHERE o.order_no = #{orderNo}
+          AND o.buyer_user_id = #{buyerId}
+    </select>
+
+    <insert id="insertReview" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO product_review (order_item_id, product_id, shop_id, user_id,
+                                    stars, content, is_anonymous)
+        VALUES (#{orderItemId}, #{productId}, #{shopId}, #{userId},
+                #{stars}, #{content}, #{isAnonymous})
+    </insert>
+
+    <insert id="insertMedia">
+        INSERT INTO review_media (review_id, object_key, sort_no)
+        VALUES (#{reviewId}, #{objectKey}, #{sortNo})
+    </insert>
+
+    <insert id="insertTag">
+        INSERT INTO review_tag (review_id, tag_name, sort_no)
+        VALUES (#{reviewId}, #{tagName}, #{sortNo})
+    </insert>
+
+    <insert id="insertFollowup">
+        INSERT INTO review_followup (review_id, user_id, content)
+        VALUES (#{reviewId}, #{userId}, #{content})
+    </insert>
+
+    <select id="selectById"
+            resultType="com.zhichi.zhichibackend.module.review.mapper.ReviewMapper$ReviewRow">
+        SELECT r.id, r.stars, r.content, r.is_anonymous AS isAnonymous, r.created_at,
+               u.nickname
+        FROM product_review r
+        LEFT JOIN user_account u ON u.id = r.user_id AND u.deleted_at IS NULL
+        WHERE r.id = #{id}
+    </select>
+
+</mapper>

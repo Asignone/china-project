@@ -1,0 +1,103 @@
+<!-- pages/workmanage/workmanage.wxml — 商品管理（P2-B 真实接口） -->
+<view class="page">
+
+  <!-- ============ 没有店铺 / 需要选店 ============ -->
+  <block wx:if="{{!loading && !shop}}">
+    <view class="empty">
+      <text class="empty-ico">{{needPick ? '🏬' : '🫙'}}</text>
+      <text class="empty-t">{{needPick ? '有多个店铺，请先选择' : '还没有店铺'}}</text>
+      <text class="empty-s" wx:if="{{errorText}}">{{errorText}}</text>
+      <block wx:if="{{needPick}}">
+        <picker range="{{shopNames}}" value="{{shopIndex}}" bindchange="onPickShop">
+          <button class="btn-primary go-btn">选择店铺</button>
+        </picker>
+      </block>
+      <block wx:else>
+        <button class="btn-primary go-btn" bindtap="goApply">去入驻开店</button>
+      </block>
+    </view>
+  </block>
+
+  <!-- ============ 列表 ============ -->
+  <block wx:else>
+    <!-- 店铺条：一人多店时必须先选，不默认第一家 -->
+    <view class="shopbar card">
+      <view class="sb-l">
+        <view class="sb-name">{{shop.shopName}}</view>
+        <view class="sb-sid">{{shop.sid}} · {{shop.memberRole === 'owner' ? '店主' : '成员'}}</view>
+      </view>
+      <picker wx:if="{{shops.length > 1}}" range="{{shopNames}}" value="{{shopIndex}}" bindchange="onPickShop">
+        <view class="sb-switch">切换店铺 ▾</view>
+      </picker>
+      <view class="sb-add" bindtap="goPublish">＋ 新建</view>
+    </view>
+
+    <!-- 本地演示数据源：只读，明确告知而不是假装能保存 -->
+    <view class="banner" wx:if="{{readonly}}">
+      本地演示数据源为只读示例；商品管理需切换到真实接口（设置 → 开发调试 → 数据源：远端）。
+    </view>
+
+    <!-- 状态筛选 -->
+    <scroll-view class="tabs" scroll-x enable-flex>
+      <view class="tab {{status === item.key ? 'on' : ''}}" wx:for="{{tabs}}" wx:key="key"
+            data-key="{{item.key}}" bindtap="switchStatus">{{item.label}}</view>
+    </scroll-view>
+
+    <!-- 搜索 -->
+    <view class="search card">
+      <input class="s-in" placeholder="搜索作品标题 / 编号" value="{{keyword}}"
+             bindinput="onKeyword" bindconfirm="doSearch" confirm-type="search" />
+      <text class="s-btn" bindtap="doSearch">搜索</text>
+      <text class="s-clear" wx:if="{{keyword}}" bindtap="clearKeyword">×</text>
+    </view>
+
+    <!-- 加载中 -->
+    <view class="loading" wx:if="{{loading}}">加载中…</view>
+
+    <!-- 空态 -->
+    <view class="empty" wx:elif="{{list.length === 0}}">
+      <text class="empty-ico">🫙</text>
+      <text class="empty-t">{{keyword ? '没有匹配的作品' : '这个状态下还没有作品'}}</text>
+      <text class="empty-s">{{status === 'all' ? '发布第一件作品，审核通过后即可开售' : '换个状态看看，或新建一件作品'}}</text>
+      <button class="btn-primary go-btn" wx:if="{{!readonly}}" bindtap="goPublish">去发布作品</button>
+    </view>
+
+    <!-- 作品列表 -->
+    <view class="list" wx:else>
+      <view class="item card" wx:for="{{list}}" wx:key="id">
+        <view class="it-thumb" style="background:linear-gradient(150deg,{{item.hue[0]}},{{item.hue[1]}})"
+              data-id="{{item.id}}" bindtap="openDetail">
+          <image class="it-img" src="{{item.cover}}" mode="aspectFill" />
+          <view class="st-chip st-{{item.status}}">{{item.statusText}}</view>
+        </view>
+
+        <view class="it-info" data-id="{{item.id}}" bindtap="openDetail">
+          <view class="it-title">{{item.title}}</view>
+          <view class="it-price">¥{{item.priceText}}
+            <text class="it-stock" wx:if="{{item.stockMode === 'custom'}}">定制</text>
+            <text class="it-stock" wx:else>库存 {{item.inventory == null ? '-' : item.inventory}}</text>
+          </view>
+          <view class="it-meta">{{item.productNo || '未生成编号'}} · 更新 {{item.updatedAt || '-'}}</view>
+          <view class="it-reject" wx:if="{{item.status === 'rejected' && item.rejectReason}}">
+            驳回原因：{{item.rejectReason}}
+          </view>
+        </view>
+
+        <!-- 动作：由服务端返回的 actions 驱动，页面不自己判断状态 -->
+        <view class="acts">
+          <block wx:for="{{item.actions}}" wx:for-item="a" wx:key="*this">
+            <text wx:if="{{a !== 'preview'}}"
+                  class="act {{a === 'submit' || a === 'off_shelf' ? 'primary' : ''}} {{a === 'remove' ? 'danger' : ''}}"
+                  data-id="{{item.id}}" data-action="{{a}}" catchtap="onAction">{{actText[a]}}</text>
+          </block>
+          <text class="act" wx:if="{{!item.actions.length}}" data-id="{{item.id}}" catchtap="openDetail">查看</text>
+          <text class="act ghost" wx:if="{{acting === item.id}}">处理中…</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 加载更多 -->
+    <view class="more" wx:if="{{hasMore}}" bindtap="loadMore">加载更多</view>
+    <view class="foot-tip">共 {{total}} 件 · 作品由商家维护，平台负责审核与托管</view>
+  </block>
+</view>

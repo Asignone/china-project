@@ -1,0 +1,75 @@
+<!-- pages/privacy/privacy.wxml — 隐私设置 -->
+<view class="page">
+
+  <!-- 隐私开关 -->
+  <view class="sec-title">隐私控制</view>
+  <view class="panel card">
+    <view class="row">
+      <view class="l-ico">✨</view>
+      <view class="col-t">
+        <text class="l-t">个性化推荐</text>
+        <text class="l-s">根据浏览与收藏推荐更合心意的作品</text>
+      </view>
+      <switch class="sw" checked="{{p.personalizedRec}}" color="#B06550" data-k="personalizedRec" bindchange="onSwitch" />
+    </view>
+    <view class="row">
+      <view class="l-ico">👁️</view>
+      <view class="col-t">
+        <text class="l-t">陌生人可见我的收藏</text>
+        <text class="l-s">关闭后，其他用户无法看到你的收藏清单</text>
+      </view>
+      <switch class="sw" checked="{{p.strangersSeeFavs}}" color="#B06550" data-k="strangersSeeFavs" bindchange="onSwitch" />
+    </view>
+    <view class="row">
+      <view class="l-ico">👣</view>
+      <view class="col-t">
+        <text class="l-t">浏览足迹记录</text>
+        <text class="l-s">关闭后不再记录你看过的作品</text>
+      </view>
+      <switch class="sw" checked="{{p.trackHistory}}" color="#B06550" data-k="trackHistory" bindchange="onSwitch" />
+    </view>
+    <view class="row">
+      <view class="l-ico">📣</view>
+      <view class="col-t">
+        <text class="l-t">个性化广告</text>
+        <text class="l-s">关闭后广告不再与你浏览的内容相关</text>
+      </view>
+      <switch class="sw" checked="{{p.personalizedAds}}" color="#B06550" data-k="personalizedAds" bindchange="onSwitch" />
+    </view>
+  </view>
+
+  <!-- 数据管理 -->
+  <view class="sec-title">我的数据</view>
+  <view class="panel card">
+    <view class="row" bindtap="clearHistory">
+      <view class="l-ico">🧹</view>
+      <view class="col-t">
+        <text class="l-t">清空浏览足迹</text>
+        <text class="l-s">删除本机记录的全部浏览历史</text>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+    <view class="row" bindtap="openAgreement">
+      <view class="l-ico">📜</view>
+      <view class="col-t">
+        <text class="l-t">用户协议与隐私政策</text>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+  </view>
+
+  <!-- 账号 -->
+  <view class="sec-title">账号</view>
+  <view class="panel card">
+    <view class="row" bindtap="deactivate">
+      <view class="l-ico">🚪</view>
+      <view class="col-t">
+        <text class="l-t danger">注销账号</text>
+        <text class="l-s">删除本机全部资料并退出登录</text>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+  </view>
+
+  <view class="foot-tip">执瓷遵循《个人信息保护法》 · 数据仅存于本机</view>
+</view>

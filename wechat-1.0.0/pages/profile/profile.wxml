@@ -1,0 +1,291 @@
+<!-- pages/profile/profile.wxml — 顾客 / 匠人 / 管理员 三角色 -->
+<view class="page" wx:if="{{user}}">
+
+  <!-- 顶部安全区：胶囊同栏，不放标题 -->
+  <view class="nav-safe" style="{{navStyle}}"></view>
+
+  <!-- ============ 角色切换（按权限渲染，未开通的视图不可进入） ============ -->
+  <view class="role-switch" wx:if="{{roles.length > 1}}">
+    <view class="rs-item {{role === item.id ? 'on' : ''}}" wx:for="{{roles}}" wx:key="id"
+          data-id="{{item.id}}" bindtap="switchRole">
+      <text class="rs-ico">{{item.icon}}</text>
+      <text class="rs-n">{{item.name}}</text>
+    </view>
+  </view>
+
+  <!-- ============ 用户卡 ============ -->
+  <view class="me card">
+    <view class="login-bar {{isLogin ? 'on' : ''}}">
+      <text class="lb-t">{{isLogin ? loginFromText : '未登录'}}</text>
+      <text class="lb-btn" bindtap="{{isLogin ? 'logout' : 'goLogin'}}">{{isLogin ? '退出登录' : '立即登录 / 注册 ›'}}</text>
+    </view>
+    <view class="me-top">
+      <view class="me-av" bindtap="{{isLogin ? 'goEditProfile' : 'goLogin'}}">{{user.avatarText || user.nickname[0]}}</view>
+      <view class="me-info">
+        <view class="me-name">{{user.nickname}}
+          <text class="tag-level {{user.level}}">{{role === 'admin' ? '平台管理员' : user.levelText}}</text>
+        </view>
+        <view class="me-sub">{{roleSub}}</view>
+        <view class="me-acc">{{accountLine}}</view>
+      </view>
+    </view>
+    <view class="me-stats" wx:if="{{role !== 'admin'}}">
+      <view class="st" bindtap="goFavs"><text class="st-n">{{favCount}}</text><text class="st-l">收藏作品</text></view>
+      <view class="st" bindtap="goShopFavs"><text class="st-n">{{shopFavCount}}</text><text class="st-l">收藏店铺</text></view>
+      <view class="st" bindtap="{{role === 'customer' ? 'goHistory' : 'goWorkManage'}}">
+        <text class="st-n">{{role === 'customer' ? historyCount : workCount}}</text>
+        <text class="st-l">{{role === 'customer' ? '浏览足迹' : '在店作品'}}</text>
+      </view>
+    </view>
+    <!-- 管理员：头部四格 = 审核 / 售后 / 平台消息 / 系统通知（功能入口，数字为各自待办 / 未读数） -->
+    <view class="me-stats admin-todo" wx:else>
+      <view class="st" bindtap="onAdminAuditCenter"><text class="st-n">{{admin.auditTotal}}</text><text class="st-l">审核</text></view>
+      <view class="st" bindtap="onAdminAftersale"><text class="st-n">—</text><text class="st-l">售后</text></view>
+      <view class="st" bindtap="goAdminMessages"><text class="st-n">—</text><text class="st-l">平台消息</text></view>
+      <view class="st" bindtap="goMessages"><text class="st-n">—</text><text class="st-l">系统通知</text></view>
+    </view>
+  </view>
+
+  <!-- ============================================================ -->
+  <!-- ========================= 顾 客 ============================= -->
+  <!-- ============================================================ -->
+  <block wx:if="{{role === 'customer'}}">
+    <view class="panel card">
+      <view class="ph between">
+        <text class="ph-t">我的订单</text>
+        <text class="ph-more" data-tab="all" bindtap="goOrders">全部订单 ›</text>
+      </view>
+      <view class="order-nav">
+        <view class="on-item" data-tab="paid" bindtap="goOrders">
+          <view class="on-ico">💳<view wx:if="{{orderBadges.paid}}" class="on-badge">{{orderBadges.paid}}</view></view>
+          <text>待发货</text>
+        </view>
+        <view class="on-item" data-tab="shipped" bindtap="goOrders">
+          <view class="on-ico">🚚<view wx:if="{{orderBadges.shipped}}" class="on-badge">{{orderBadges.shipped}}</view></view>
+          <text>待收货</text>
+        </view>
+        <view class="on-item" data-tab="done" bindtap="goOrders">
+          <view class="on-ico">⭐</view>
+          <text>已完成</text>
+        </view>
+        <view class="on-item" data-tab="afterSale" bindtap="goOrders">
+          <view class="on-ico">🔄<view wx:if="{{orderBadges.afterSale}}" class="on-badge">{{orderBadges.afterSale}}</view></view>
+          <text>售后</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 成为商家（三方入驻） -->
+    <view class="panel card become">
+      <view class="bc-l">
+        <text class="bc-t">成为执瓷商家</text>
+        <text class="bc-s">公司或个人均可入驻，开店后自主发布作品</text>
+      </view>
+      <view class="bc-btn" bindtap="applyShop">立即入驻</view>
+    </view>
+
+    <view class="panel card">
+      <view class="ph">常用功能</view>
+      <view class="menu-item" bindtap="goCoupons"><text class="mi-ico">🎟</text>我的优惠券<text class="mi-val">{{couponCount}} 张可用</text><text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="goFavs"><text class="mi-ico">❤️</text>我的收藏<text class="mi-val">{{favCount}} 件</text><text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="goShopFavs"><text class="mi-ico">🏺</text>收藏的店铺<text class="mi-val">{{shopFavCount}} 家</text><text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="goAddress"><text class="mi-ico">📍</text>收货地址<text class="mi-val">{{addressCount}} 个</text><text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="goHistory"><text class="mi-ico">🕘</text>浏览足迹<text class="mi-val">{{historyCount}} 件</text><text class="arrow">›</text></view>
+    </view>
+
+    <view class="panel card">
+      <view class="ph">帮助与设置</view>
+      <view class="menu-item" bindtap="goService"><text class="mi-ico">🛟</text>联系平台客服<text class="mi-val">在线咨询</text><text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="onAgreement"><text class="mi-ico">📜</text>三方平台服务协议<text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="goSettings"><text class="mi-ico">⚙️</text>设置<text class="arrow">›</text></view>
+    </view>
+
+    <!-- 未入驻：引导申请（申请通过后才能进入匠人视图） -->
+    <view class="panel card apply-tip" wx:if="{{isLogin && !isArtisan}}">
+      <view class="at-t">想成为执瓷商家？</view>
+      <view class="at-s">提交入驻申请并通过平台审核后，即可切换至匠人页面，拥有独立店铺、自主发布作品与定价</view>
+      <view class="at-btn" bindtap="applyShop">申请入驻开店 ›</view>
+    </view>
+  </block>
+
+  <!-- ============================================================ -->
+  <!-- ====================== 匠人（商家） ========================== -->
+  <!-- ============================================================ -->
+  <block wx:elif="{{role === 'artisan'}}">
+    <view class="panel card artisan-ws">
+      <view class="ph between">
+        <text class="ph-t">匠人工作台</text>
+        <text class="ph-more" bindtap="goAnalytics">数据分析 ›</text>
+      </view>
+      <view class="ws-main">
+        <view class="ws-publish" bindtap="goPublish">
+          <text class="ws-ico">＋</text>
+          <text class="ws-t">发布作品<text class="ws-s">上传你的手作，自主定价</text></text>
+        </view>
+        <view class="ws-grid">
+          <view class="ws-cell" bindtap="goShopManage"><text class="ws-c-ico">🏪</text><text>店铺管理</text></view>
+          <view class="ws-cell" bindtap="goWorkManage"><text class="ws-c-ico">📦</text><text>作品管理</text></view>
+          <view class="ws-cell" bindtap="goMessages">
+            <text class="ws-c-ico">💬</text><text>接单消息</text>
+            <view wx:if="{{msgUnread}}" class="ws-badge">{{msgUnread}}</view>
+          </view>
+          <view class="ws-cell" bindtap="goAnalytics"><text class="ws-c-ico">📈</text><text>数据分析</text></view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 我的店铺 -->
+    <view class="panel card" wx:if="{{myShop}}">
+      <view class="ph between">
+        <text class="ph-t">我的店铺</text>
+        <text class="ph-more" bindtap="goMyShop">进入店铺 ›</text>
+      </view>
+      <view class="ms" bindtap="goMyShop">
+        <view class="ms-av" style="background:linear-gradient(150deg,{{myShop.hue[0]}},{{myShop.hue[1]}})">{{myShop.avatarText}}</view>
+        <view class="ms-info">
+          <view class="ms-name">{{myShop.shopName}}</view>
+          <view class="ms-sub">🛡 {{myShop.cert}}{{myShopCount > 1 ? ' · 共 ' + myShopCount + ' 家店' : ''}}</view>
+          <view class="ms-nums">
+            <text class="ms-num"><text class="n">{{myShop.fans}}</text> 粉丝</text>
+            <text class="ms-num"><text class="n">{{myShop.years}}</text> 年手艺</text>
+            <text class="ms-num">好评 <text class="n">{{myShop.rateText || '—'}}</text></text>
+          </view>
+        </view>
+      </view>
+      <view class="ms-actions">
+        <view class="ms-btn" bindtap="goShopManage">店铺装修</view>
+        <view class="ms-btn" bindtap="goWorkManage">作品编辑</view>
+        <view class="ms-btn" bindtap="goShopManage">店铺视频</view>
+      </view>
+    </view>
+
+    <view class="panel card">
+      <view class="ph">商家服务</view>
+      <view class="menu-item" bindtap="goArtisanCoupons"><text class="mi-ico">🎟</text>优惠券设置<text class="mi-val">管理适用券</text><text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="goMessages"><text class="mi-ico">💬</text>接单消息<text class="mi-val">{{msgUnread}} 条未读</text><text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="goOrders" data-tab="afterSale"><text class="mi-ico">🔄</text>售后处理<text class="mi-val">{{orderBadges.afterSale}} 单</text><text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="onAgreement"><text class="mi-ico">📜</text>合作商家协议<text class="arrow">›</text></view>
+    </view>
+  </block>
+
+  <!-- ============================================================ -->
+  <!-- ======================== 管理员 ============================= -->
+  <!-- ============================================================ -->
+  <block wx:else>
+    <view class="panel card admin-board">
+      <view class="ph between">
+        <text class="ph-t">平台数据看板</text>
+        <text class="ph-more" bindtap="onReport">数据报表 ›</text>
+      </view>
+      <view class="ab-hero">
+        <view class="ab-hero-l">
+          <text class="ah-k">今日营收</text>
+          <text class="ah-v">¥{{admin.todayRevenue}}</text>
+        </view>
+        <view class="ab-hero-r">
+          <text class="ah-k">今日订单</text>
+          <text class="ah-v2">{{admin.todayOrders}} 单</text>
+        </view>
+      </view>
+      <view class="ab-row">
+        <text class="ab-r-l">累计 GMV</text><text class="ab-r-v">¥{{admin.gmv}}</text>
+        <text class="ab-r-l">结算周期</text><text class="ab-r-v">T+1</text>
+      </view>
+    </view>
+
+    <!-- ============ ① 审核中心（作品 / 匠人 / 店铺资质） ============ -->
+    <view class="panel card">
+      <view class="ph between">
+        <text class="ph-t">审核中心</text>
+        <text class="ph-more" bindtap="onAuditWorks">{{admin.auditTotal}} 项待审 ›</text>
+      </view>
+      <view class="ad-ops">
+        <view class="ao-item" bindtap="onAuditWorks"><text class="ao-n">{{admin.pendingWorks}}</text><text class="ao-l">作品待审</text></view>
+        <view class="ao-item" bindtap="onAuditArtisans"><text class="ao-n">—</text><text class="ao-l">匠人待审</text></view>
+        <view class="ao-item" bindtap="onShopQualify"><text class="ao-n">{{admin.shops}}</text><text class="ao-l">待审店铺</text></view>
+      </view>
+      <view class="menu-item" bindtap="onAuditWorks"><text class="mi-ico">🖼</text>作品审核<text class="mi-val">{{admin.pendingWorks}} 件待审</text><text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="onAuditApplications"><text class="mi-ico">📋</text>入驻申请审核<text class="mi-val">开店审批</text><text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="onAuditArtisans"><text class="mi-ico">🏺</text>匠人认证审核<text class="mi-val">接口未接入</text><text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="onShopQualify"><text class="mi-ico">🏪</text>店铺资质管理<text class="mi-val">{{admin.shops}} 家待审</text><text class="arrow">›</text></view>
+    </view>
+
+    <!-- ============ ② 交易与售后（订单 / 仲裁 / 售后工单 / 退款 / 物流） ============ -->
+    <view class="panel card">
+      <view class="ph between">
+        <text class="ph-t">交易与售后</text>
+        <text class="ph-more" bindtap="onOrdersMonitor">订单监控 ›</text>
+      </view>
+      <view class="ad-ops">
+        <view class="ao-item" bindtap="onOrdersMonitor"><text class="ao-n">{{admin.todayOrders}}</text><text class="ao-l">今日订单</text></view>
+        <view class="ao-item" bindtap="onDispute"><text class="ao-n">—</text><text class="ao-l">待仲裁</text></view>
+        <view class="ao-item" bindtap="onAdminAftersale"><text class="ao-n">—</text><text class="ao-l">售后工单</text></view>
+      </view>
+      <view class="menu-item" bindtap="onOrdersMonitor"><text class="mi-ico">📊</text>订单全量监控<text class="mi-val">总览 · 异常识别 · 风控标记</text><text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="onDispute"><text class="mi-ico">⚖️</text>售后仲裁<text class="mi-val">接口未接入</text><text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="onAdminAftersale"><text class="mi-ico">🛠</text>售后工单处理<text class="mi-val">接口未接入</text><text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="onRefundReview"><text class="mi-ico">💸</text>退款审核<text class="mi-val">接口未接入</text><text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="onLogisticsAbnormal"><text class="mi-ico">🚚</text>物流异常件<text class="mi-val">接口未接入</text><text class="arrow">›</text></view>
+    </view>
+
+    <!-- ============ ③ 财务结算 ============ -->
+    <view class="panel card">
+      <view class="ph between">
+        <text class="ph-t">财务结算</text>
+        <text class="ph-more" bindtap="goFinance">进入财务 ›</text>
+      </view>
+      <view class="fin-grid">
+        <view class="fin-item" bindtap="goFinance"><text class="fi-n">今日营收</text><text class="fi-v">¥86,420</text></view>
+        <view class="fin-item" bindtap="goFinance"><text class="fi-n">本周营收</text><text class="fi-v">¥486,300</text></view>
+        <view class="fin-item" bindtap="goFinance"><text class="fi-n">待结算</text><text class="fi-v">¥268,400</text></view>
+      </view>
+      <view class="menu-item" bindtap="goFinance"><text class="mi-ico">💰</text>营收与账单流水<text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="goFinance"><text class="mi-ico">🏦</text>商家结算与打款<text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="onShopQualify"><text class="mi-ico">🏪</text>入驻商家与资质<text class="arrow">›</text></view>
+    </view>
+
+    <!-- ============ ④ 消息与运营 ============ -->
+    <view class="panel card">
+      <view class="ph between">
+        <text class="ph-t">消息与运营</text>
+        <text class="ph-more" bindtap="goAdminMessages">消息中心 ›</text>
+      </view>
+      <view class="menu-item" bindtap="goAdminMessages"><text class="mi-ico">📥</text>系统通知<text class="mi-val">接口未接入</text><text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="goAdminMessages"><text class="mi-ico">🏪</text>商家消息<text class="mi-val">接口未接入</text><text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="goAdminMessages"><text class="mi-ico">🙋</text>用户反馈<text class="mi-val">接口未接入</text><text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="goAdminAnnounce"><text class="mi-ico">📢</text>平台公告发布<text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="goAdminOperations"><text class="mi-ico">🗓</text>运营日历与活动<text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="goAdminCoupons"><text class="mi-ico">🎟</text>优惠券管理<text class="mi-val">发券·核销·统计</text><text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="goAdminAds"><text class="mi-ico">📣</text>广告位与推荐位<text class="mi-val">投放·席位·预算</text><text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="goAdminBid"><text class="mi-ico">🔍</text>关键词竞价<text class="mi-val">出价·排名·消耗</text><text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="onReport"><text class="mi-ico">📈</text>数据报表<text class="mi-val">营收·用户·作品</text><text class="arrow">›</text></view>
+    </view>
+
+    <!-- ============ ⑤ 平台配置 ============ -->
+    <view class="panel card">
+      <view class="ph">平台配置</view>
+      <view class="menu-item" bindtap="onCategoryConfig"><text class="mi-ico">🗂</text>类目与标签配置<text class="arrow">›</text></view>
+      <view class="menu-item" bindtap="goAdminSettings"><text class="mi-ico">⚙️</text>平台设置<text class="mi-val">交易·结算·审核·风控</text><text class="arrow">›</text></view>
+    </view>
+  </block>
+
+  <view class="version">执瓷 v1.6.4 · 顾客 · 商家 · 平台 三方</view>
+
+  <!-- ============ 管理员二次验证弹层（短信码，服务端裁定） ============ -->
+  <view class="gate-mask" wx:if="{{adminGate}}" bindtap="cancelAdminGate">
+    <view class="gate card" catchtap="noop">
+      <view class="gate-t">管理员身份验证</view>
+      <view class="gate-s">平台运营后台涉及全站数据与财务，需向账号绑定手机发送验证码并校验</view>
+      <input class="gate-in" type="number" placeholder="请输入 6 位验证码" value="{{adminCode}}"
+             bindinput="onAdminCode" maxlength="6" />
+      <view class="gate-err" wx:if="{{adminErr}}">{{adminErr}}</view>
+      <view class="gate-demo" wx:if="{{adminCountdown > 0}}">{{adminCountdown}} 秒后可重新获取验证码</view>
+      <view class="gate-demo" wx:elif="{{adminSent}}" bindtap="sendAdminCode">没收到？点击重新获取验证码</view>
+      <view class="gate-demo" wx:else bindtap="sendAdminCode">点击获取验证码（发送至账号绑定手机）</view>
+      <view class="gate-acts">
+        <view class="gate-btn ghost" bindtap="cancelAdminGate">取消</view>
+        <view class="gate-btn primary" bindtap="submitAdminGate">验证并进入</view>
+      </view>
+    </view>
+  </view>
+</view>

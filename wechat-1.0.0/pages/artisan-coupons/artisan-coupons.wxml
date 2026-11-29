@@ -1,0 +1,104 @@
+<!-- pages/artisan-coupons/artisan-coupons.wxml — 匠人·优惠券范围设置 -->
+<view class="page">
+
+  <view class="head card">
+    <view class="head-t">优惠券适用范围</view>
+    <view class="head-s">设置 {{shopName}} 是否接受平台优惠券，以及适用场景/工艺范围</view>
+    <view class="head-row">
+      <view class="hr-i"><text class="n">{{list.length}}</text><text class="l">平台券模板</text></view>
+      <view class="hr-i"><text class="n">{{acceptedCount || '—'}}</text><text class="l">本店铺已接受</text></view>
+      <view class="hr-i"><text class="n">{{rejectedCount || '—'}}</text><text class="l">本店铺拒绝</text></view>
+    </view>
+  </view>
+
+  <view class="list">
+    <block wx:for="{{list}}" wx:key="id">
+      <view class="row card">
+        <view class="row-l">
+          <view class="face {{item._faceCls}}">{{item._face}}</view>
+          <view class="row-info">
+            <view class="row-n">{{item.name}}</view>
+            <view class="row-sub">{{item._typeText}} · 门槛 {{item.threshold || 0}} · {{item.startAt}}~{{item.endAt}}</view>
+            <view class="row-scope">{{item._scopeText}}</view>
+          </view>
+        </view>
+        <view class="row-r">
+          <view class="row-actions">
+            <button class="btn-ghost" data-id="{{item.id}}" bindtap="openEditor">设置范围</button>
+            <switch checked="{{item._accepted}}" color="#B06550"
+                    data-id="{{item.id}}" bindchange="quickToggle" />
+          </view>
+          <view class="row-state {{item._accepted ? 'on' : 'off'}}">
+            {{item._accepted ? '已接受' : '已拒绝'}}
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <view class="empty" wx:if="{{list.length === 0}}">
+      <view class="empty-ico">🎟</view>
+      <view class="empty-t">暂无平台优惠券</view>
+      <view class="empty-s">管理员发布后会自动同步到这里</view>
+    </view>
+  </view>
+
+  <!-- 编辑器 -->
+  <view class="sheet-mask" wx:if="{{editor}}" bindtap="closeEditor"></view>
+  <view class="sheet {{editor ? 'show' : ''}}">
+    <view class="sh-head">
+      <text class="sh-t">设置适用范围</text>
+      <text class="sh-close" bindtap="closeEditor">×</text>
+    </view>
+
+    <scroll-view scroll-y class="sh-body" wx:if="{{editingTpl}}">
+      <view class="tpl-info">
+        <view class="face {{editingTpl._faceCls}}">{{editingTpl._face}}</view>
+        <view>
+          <view class="n">{{editingTpl.name}}</view>
+          <view class="s">{{editingTpl._typeText}} · 满 {{editingTpl.threshold || 0}} 可用</view>
+        </view>
+      </view>
+
+      <view class="sw-row">
+        <text class="sw-l">本店铺是否接受</text>
+        <switch checked="{{editingScope.accepted}}" color="#B06550" bindchange="toggleAccept" />
+      </view>
+
+      <view class="lock" wx:if="{{!editingScope.accepted}}">
+        <text class="lock-t">已拒绝该优惠券</text>
+        <text class="lock-s">顾客在本店铺下单时将看不到这张券</text>
+      </view>
+
+      <block wx:else>
+        <view class="sh-group">
+          <text class="sg-l">适用场景（不选=全部场景）</text>
+          <view class="chips">
+            <view class="chip {{item.on ? 'on' : ''}}" wx:for="{{sceneOpts}}" wx:key="id"
+                  data-id="{{item.id}}" bindtap="toggleScene">
+              {{item.name}}
+            </view>
+          </view>
+        </view>
+
+        <view class="sh-group">
+          <text class="sg-l">适用工艺细分（不选=全部工艺）</text>
+          <view class="chips">
+            <view class="chip {{item.on ? 'on' : ''}}" wx:for="{{craftSubs}}" wx:key="*this"
+                  data-v="{{item}}" bindtap="toggleCraft">{{item}}</view>
+          </view>
+        </view>
+
+        <view class="sh-group">
+          <text class="sg-l">本店铺最低消费门槛（元）</text>
+          <view class="sg-hint">设置为 0 表示沿用平台门槛；设置更高门槛则顾客需在本店满足更高消费才可使用</view>
+          <input class="sg-i" type="number" value="{{editingScope.minThreshold}}" bindinput="onMinThreshold" />
+        </view>
+      </block>
+    </scroll-view>
+
+    <view class="sh-foot">
+      <button class="btn-ghost" bindtap="closeEditor">取消</button>
+      <button class="btn-primary" bindtap="save">保存</button>
+    </view>
+  </view>
+</view>

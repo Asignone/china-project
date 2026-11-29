@@ -1,0 +1,380 @@
+<!-- pages/admin-shops/admin-shops.wxml — 管理员 · 店铺资质管理 -->
+<view class="page">
+
+  <!-- 顶部标题 -->
+  <view class="hd">
+    <text class="hd-t">店铺资质管理</text>
+    <text class="hd-d">入驻资质审核 · 逐项证照核验 · 年度复核 · 到期待办</text>
+  </view>
+
+  <!-- KPI -->
+  <view class="card">
+    <view class="kpi-hd">
+      <text class="kpi-t">资质总览</text>
+      <text class="kpi-more" bindtap="toggleBatch">{{batchMode ? '退出批量' : '批量通过'}}</text>
+    </view>
+    <view class="kpi-row">
+      <view class="kpi-i"><text class="k-n">{{stats.pending}}</text><text class="k-l">待审核</text></view>
+      <view class="kpi-i"><text class="k-n">{{stats.approved}}</text><text class="k-l">已认证</text></view>
+      <view class="kpi-i"><text class="k-n">{{stats.auditing}}</text><text class="k-l">年审中</text></view>
+      <view class="kpi-i"><text class="k-n">{{stats.rejected}}</text><text class="k-l">已驳回</text></view>
+      <view class="kpi-i"><text class="k-n">{{stats.suspended}}</text><text class="k-l">已暂停</text></view>
+    </view>
+    <view class="kpi-foot">
+      <text class="kf-l">店铺总量</text>
+      <text class="kf-v">{{stats.total}}</text>
+      <text class="kf-l">证照预警</text>
+      <text class="kf-v {{stats.expiring > 0 ? 'warn' : ''}}">{{stats.expiring}}</text>
+      <text wx:if="{{stats.expired > 0}}" class="kf-bad">已过期 {{stats.expired}}</text>
+    </view>
+  </view>
+
+  <!-- 到期预警 -->
+  <view wx:if="{{_expiringCount > 0}}" class="card warn-card">
+    <view class="kpi-hd">
+      <text class="kpi-t">证照到期待办（{{_expiringCount}}）</text>
+      <text class="kpi-more2">90 天内到期</text>
+    </view>
+    <view class="wp-list">
+      <view
+        wx:for="{{expiring}}"
+        wx:key="sid"
+        class="wp-i {{item._expired ? 'bad' : ''}}"
+        data-sid="{{item.sid}}"
+        bindtap="openExpiring"
+      >
+        <view class="wp-l">
+          <text class="wp-n">{{item.shopName}}</text>
+          <text class="wp-d">有效期至 {{item.validUntil}}</text>
+        </view>
+        <text class="wp-t">{{item._warnText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 搜索 -->
+  <view class="search-wrap">
+    <view class="search">
+      <text class="search-ico">🔍</text>
+      <input
+        class="search-inp"
+        placeholder="搜索店铺名 / 匠人 / 城市"
+        value="{{keyword}}"
+        bindinput="onSearch"
+        confirm-type="search"
+      />
+      <text wx:if="{{keyword}}" class="search-clear" bindtap="clearSearch">✕</text>
+    </view>
+  </view>
+
+  <!-- 筛选 Tab -->
+  <scroll-view class="tabs" scroll-x="true" enable-flex="true">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="key"
+      class="tab {{tab === item.key ? 'on' : ''}}"
+      data-k="{{item.key}}"
+      bindtap="switchTab"
+    >
+      <text class="t-l">{{item.label}}</text>
+      <text class="t-c">{{_tabCounts[item.key]}}</text>
+    </view>
+  </scroll-view>
+
+  <!-- 批量工具条 -->
+  <view wx:if="{{batchMode}}" class="batch-bar">
+    <view class="bb-l" bindtap="togglePickAll">
+      <view class="bb-check {{_batchAllChecked ? 'on' : ''}}">✓</view>
+      <text class="bb-t">全选可审核店铺</text>
+    </view>
+    <text class="bb-n">已选 {{_batchCount}}</text>
+  </view>
+
+  <!-- 列表 -->
+  <view wx:if="{{list.length === 0}}" class="empty">
+    <text class="empty-t">没有匹配的店铺</text>
+    <text class="empty-d">换个筛选条件或关键词试试</text>
+  </view>
+
+  <view wx:for="{{list}}" wx:key="sid" class="s-card {{item._expiring ? 'warn' : ''}}">
+    <view class="s-main" data-sid="{{item.sid}}" bindtap="openDetail">
+      <view class="s-avatar" style="background: {{item.coverBg || '#F4EEE5'}}">
+        <view wx:if="{{batchMode && item._canApprove}}" class="p-check {{batchSel[item.sid] ? 'on' : ''}}">✓</view>
+        <text class="s-avatar-t">{{item.avatarText}}</text>
+      </view>
+      <view class="s-body">
+        <view class="s-n-row">
+          <text class="s-n">{{item.shopName}}</text>
+          <text class="st {{item._statusCls}}">{{item._statusText}}</text>
+        </view>
+        <view class="s-metaline">
+          <text class="s-artisan">{{item.artisanName}}</text>
+          <text class="s-dot">·</text>
+          <text class="s-city">{{item._regionText}}</text>
+        </view>
+        <view class="s-metrics">
+          <text class="s-metric">{{item._workCount}} 件作品</text>
+          <text class="s-metric">证照 {{item._docCount}}/5</text>
+          <text class="s-metric">信用 {{item._credit}}</text>
+        </view>
+        <view wx:if="{{item._missingRequired > 0}}" class="s-warn">缺 {{item._missingRequired}} 项必填证照</view>
+        <view wx:elif="{{item._expiring}}" class="s-warn">{{item._validWarnText}}</view>
+      </view>
+    </view>
+
+    <!-- 行内快捷操作 -->
+    <view class="s-acts">
+      <view
+        wx:if="{{item._canApprove && !batchMode}}"
+        class="s-act ok"
+        data-sid="{{item.sid}}"
+        catchtap="quickApprove"
+      >通过审核</view>
+      <view
+        wx:if="{{item._canResume && !batchMode}}"
+        class="s-act ok"
+        data-sid="{{item.sid}}"
+        catchtap="quickApprove"
+      >恢复经营</view>
+      <view class="s-act" data-sid="{{item.sid}}" catchtap="openDetail">审核详情</view>
+      <view class="s-act" data-sid="{{item.sid}}" catchtap="goShop">进入店铺</view>
+    </view>
+  </view>
+
+  <!-- 批量底部操作 -->
+  <view wx:if="{{batchMode}}" class="batch-foot">
+    <view class="bf-btn main" bindtap="batchApprove">批量通过资质（{{_batchCount}}）</view>
+  </view>
+
+  <view class="pad"></view>
+</view>
+
+<!-- ============ 详情抽屉 ============ -->
+<view wx:if="{{detailOpen}}" class="mask" bindtap="closeDetail">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-hd">
+      <view>
+        <text class="sheet-t">{{detail.shopName}}</text>
+        <text class="sheet-sub">{{detail.artisanName}} · {{detail._regionText}}</text>
+      </view>
+      <text class="sheet-x" bindtap="closeDetail">✕</text>
+    </view>
+
+    <scroll-view class="sheet-body" scroll-y="true">
+      <!-- 资质状态 -->
+      <view class="sec">
+        <view class="sec-hd">
+          <text class="st big {{detail._statusCls}}">{{detail._statusText}}</text>
+          <text class="sec-age">最近审核 {{detail._auditedText}}</text>
+        </view>
+        <view wx:if="{{detail._note}}" class="note-box">
+          <text class="note-l">审核意见</text>
+          <text class="note-v">{{detail._note}}</text>
+        </view>
+        <view wx:if="{{detail._validWarnText}}" class="valid-warn {{detail._expired ? 'bad' : ''}}">
+          <text class="vw-i">⚠</text>
+          <text class="vw-t">资质有效期 {{detail._validText}}，{{detail._validWarnText}}</text>
+        </view>
+      </view>
+
+      <!-- 主体信息 -->
+      <view class="sec">
+        <text class="sec-t">主体信息</text>
+        <view class="kv"><text class="k">店铺名称</text><text class="v">{{detail.shopName}}</text></view>
+        <view class="kv"><text class="k">经营主体</text><text class="v">{{detail.artisanName}}</text></view>
+        <view class="kv"><text class="k">所在地</text><text class="v">{{detail._regionText}}</text></view>
+        <view class="kv">
+          <text class="k">证照编号</text>
+          <text class="v link" data-v="{{detail._licenseText}}" bindtap="copyLicense">{{detail._licenseText}}</text>
+        </view>
+        <view class="kv"><text class="k">资质有效期</text><text class="v">{{detail._validText}}</text></view>
+        <view class="kv"><text class="k">申请时间</text><text class="v">{{detail._appliedText}}</text></view>
+        <view class="kv"><text class="k">商家信用</text><text class="v">{{detail._credit}} 分</text></view>
+        <view class="kv"><text class="k">作品数量</text><text class="v">{{detail._workCount}} 件</text></view>
+      </view>
+
+      <!-- 证照清单（逐项可审核） -->
+      <view class="sec">
+        <view class="sec-hd">
+          <text class="sec-t mb0">证照材料（{{detail._certPassed}}/{{detail._docCount}} 已通过）</text>
+          <text wx:if="{{detail._missingRequired > 0}}" class="sec-warn">{{detail._missingRequiredText}}</text>
+        </view>
+        <view class="doc-list">
+          <view
+            wx:for="{{detail._certList}}"
+            wx:key="key"
+            class="doc {{item.provided ? 'on' : ''}}"
+            data-k="{{item.key}}"
+            bindtap="openDoc"
+          >
+            <view class="doc-top">
+              <text class="doc-ic {{item._stateCls}}">{{item.provided ? (item.reviewed ? (item.pass ? '✓' : '✕') : '·') : '—'}}</text>
+              <text class="doc-n">{{item.name}}</text>
+              <text wx:if="{{item.required}}" class="doc-req">必填</text>
+              <text class="doc-s {{item._stateCls}}">{{item._stateText}}</text>
+            </view>
+            <text class="doc-tip">{{item.tip}}</text>
+            <text wx:if="{{item.reviewed && item.note}}" class="doc-note">核验记录：{{item.note}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 变更历史 -->
+      <view class="sec">
+        <text class="sec-t">资质变更历史（{{detail._historyCount}}）</text>
+        <view wx:if="{{detail._historyCount === 0}}" class="ev-none">暂无变更记录</view>
+        <view wx:else class="hs-list">
+          <view wx:for="{{detail._historyList}}" wx:key="index" class="hs-i">
+            <view class="hs-dot"></view>
+            <view class="hs-b">
+              <text class="hs-t">{{item.text}}</text>
+              <text class="hs-a">{{item._at}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+
+    <!-- 审核操作 -->
+    <view class="sheet-acts wrap">
+      <block wx:if="{{detail._canApprove}}">
+        <view class="act ghost" data-sid="{{detail.sid}}" bindtap="goShop">进入店铺</view>
+        <view class="act bad" data-a="reject" bindtap="openNote">驳回</view>
+        <view class="act main" data-a="approve" bindtap="openNote">通过审核</view>
+      </block>
+      <block wx:elif="{{detail._canSuspend}}">
+        <view class="act ghost" data-sid="{{detail.sid}}" bindtap="goShop">进入店铺</view>
+        <view class="act mid" data-a="auditYear" bindtap="openNote">发起年审</view>
+        <view class="act bad" data-a="suspend" bindtap="openNote">暂停经营</view>
+      </block>
+      <block wx:elif="{{detail._canResume}}">
+        <view class="act ghost" data-sid="{{detail.sid}}" bindtap="goShop">进入店铺</view>
+        <view class="act main" data-a="resume" bindtap="openNote">恢复经营</view>
+      </block>
+      <view wx:else class="act ghost" data-sid="{{detail.sid}}" bindtap="goShop">进入店铺</view>
+    </view>
+  </view>
+</view>
+
+<!-- ============ 审核意见面板 ============ -->
+<view wx:if="{{notePanel}}" class="mask" bindtap="closeNote">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-hd">
+      <text class="sheet-t">{{noteTitle}}</text>
+      <text class="sheet-x" bindtap="closeNote">✕</text>
+    </view>
+    <scroll-view class="sheet-body" scroll-y="true">
+      <view wx:if="{{useReasons}}" class="tpl-bar">
+        <text class="tpl-tip">可从标准驳回模板中选择，说明更完整规范</text>
+        <text class="tpl-btn" bindtap="openTpl">驳回模板</text>
+      </view>
+
+      <text class="sec-t {{useReasons ? 'mt' : ''}}">审核意见</text>
+      <textarea
+        class="ta"
+        placeholder="填写审核说明，将同步至商家后台与资质档案"
+        value="{{noteValue}}"
+        bindinput="onNoteInput"
+        maxlength="300"
+      />
+      <text class="counter">{{noteValue.length}} / 300</text>
+
+      <block wx:if="{{useReasons}}">
+        <view class="reason-hd">
+          <text class="sec-t mt mb0">常用驳回原因</text>
+          <text class="reason-tg" bindtap="toggleReasons">收起</text>
+        </view>
+        <view class="reason-wrap">
+          <text
+            wx:for="{{rejectReasons}}"
+            wx:key="*this"
+            class="reason"
+            data-r="{{item}}"
+            bindtap="pickReason"
+          >{{item}}</text>
+        </view>
+      </block>
+      <view wx:else class="reason-show" bindtap="toggleReasons">
+        <text class="reason-show-t">+ 使用常用驳回原因</text>
+      </view>
+    </scroll-view>
+    <view class="sheet-acts">
+      <view class="act ghost" bindtap="closeNote">取消</view>
+      <view class="act main" bindtap="confirmNote">确认提交</view>
+    </view>
+  </view>
+</view>
+
+<!-- ============ 驳回模板面板 ============ -->
+<view wx:if="{{tplPanel}}" class="mask" bindtap="closeTpl">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-hd">
+      <text class="sheet-t">驳回模板</text>
+      <text class="sheet-x" bindtap="closeTpl">✕</text>
+    </view>
+    <scroll-view class="sheet-body" scroll-y="true">
+      <view
+        wx:for="{{tplList}}"
+        wx:key="key"
+        class="tpl-i {{pickedTpl === item.key ? 'on' : ''}}"
+        data-k="{{item.key}}"
+        bindtap="pickTpl"
+      >
+        <text class="tpl-n">{{item.name}}</text>
+        <text class="tpl-c">{{item.detail}}</text>
+      </view>
+    </scroll-view>
+  </view>
+</view>
+
+<!-- ============ 单份证照审核面板 ============ -->
+<view wx:if="{{docPanel}}" class="mask" bindtap="closeDoc">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-hd">
+      <view>
+        <text class="sheet-t">{{docName}}</text>
+        <text class="sheet-sub">逐项证照核验</text>
+      </view>
+      <text class="sheet-x" bindtap="closeDoc">✕</text>
+    </view>
+    <scroll-view class="sheet-body" scroll-y="true">
+      <view class="doc-hint">
+        <text class="dh-l">核验要点</text>
+        <text class="dh-v">{{docTip}}</text>
+      </view>
+
+      <text class="sec-t mt">核验结论</text>
+      <view class="res-list">
+        <view class="res-i {{docPass ? 'on' : ''}}" data-p="1" bindtap="pickDocResult">
+          <view class="res-radio"><view class="res-inner"></view></view>
+          <view class="res-b">
+            <text class="res-t">通过核验</text>
+            <text class="res-d">该证照真实有效，符合入驻规范</text>
+          </view>
+        </view>
+        <view class="res-i {{docPass ? '' : 'on'}}" data-p="0" bindtap="pickDocResult">
+          <view class="res-radio"><view class="res-inner"></view></view>
+          <view class="res-b">
+            <text class="res-t">驳回该证照</text>
+            <text class="res-d">材料不合规，需商家重新提交</text>
+          </view>
+        </view>
+      </view>
+
+      <text class="sec-t mt">核验说明{{docPass ? '（选填）' : ''}}</text>
+      <textarea
+        class="ta"
+        placeholder="{{docPass ? '可补充核验细节' : '请说明驳回原因，将同步至商家'}}"
+        value="{{docNote}}"
+        bindinput="onDocNote"
+        maxlength="200"
+      />
+
+      <view wx:if="{{docError}}" class="err">{{docError}}</view>
+    </scroll-view>
+    <view class="sheet-acts">
+      <view class="act ghost" bindtap="closeDoc">取消</view>
+      <view class="act main" bindtap="saveDoc">保存核验结论</view>
+    </view>
+  </view>
+</view>

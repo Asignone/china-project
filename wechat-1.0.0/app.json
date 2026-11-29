@@ -1,0 +1,90 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/category/category",
+    "pages/cart/cart",
+    "pages/profile/profile",
+    "pages/detail/detail",
+    "pages/publish/publish",
+    "pages/orders/orders",
+    "pages/checkout/checkout",
+    "pages/favorites/favorites",
+    "pages/settings/settings",
+    "pages/shop/shop",
+    "pages/review/review",
+    "pages/logistics/logistics",
+    "pages/aftersale/aftersale",
+    "pages/apply/apply",
+    "pages/shopmanage/shopmanage",
+    "pages/workmanage/workmanage",
+    "pages/messages/messages",
+    "pages/analytics/analytics",
+    "pages/finance/finance",
+    "pages/service/service",
+    "pages/address/address",
+    "pages/history/history",
+    "pages/profile-edit/profile-edit",
+    "pages/privacy/privacy",
+    "pages/coupons/coupons",
+    "pages/admin-coupons/admin-coupons",
+    "pages/artisan-coupons/artisan-coupons",
+    "pages/login/login",
+    "pages/admin-ads/admin-ads",
+    "pages/admin-bid/admin-bid",
+    "pages/admin-orders/admin-orders",
+    "pages/admin-dispute/admin-dispute",
+    "pages/admin-shops/admin-shops",
+    "pages/admin-products/admin-products",
+    "pages/admin-product-review/admin-product-review",
+    "pages/admin-category/admin-category",
+    "pages/admin-settings/admin-settings",
+    "pages/admin-operations/admin-operations",
+    "pages/admin-announce/admin-announce",
+    "pages/admin-applications/admin-applications",
+    "pages/debug/debug"
+  ],
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#F9F7F4",
+    "navigationBarTitleText": "",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#F9F7F4"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#8E8379",
+    "selectedColor": "#B06550",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "images/tab-home-normal.png",
+        "selectedIconPath": "images/tab-home-active.png"
+      },
+      {
+        "pagePath": "pages/category/category",
+        "text": "市集",
+        "iconPath": "images/tab-market-normal.png",
+        "selectedIconPath": "images/tab-market-active.png"
+      },
+      {
+        "pagePath": "pages/cart/cart",
+        "text": "购物车",
+        "iconPath": "images/tab-cart-normal.png",
+        "selectedIconPath": "images/tab-cart-active.png"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "我的",
+        "iconPath": "images/tab-mine-normal.png",
+        "selectedIconPath": "images/tab-mine-active.png"
+      }
+    ]
+  },
+  "usingComponents": {
+    "product-card": "/components/product-card/product-card"
+  },
+  "sitemapLocation": "sitemap.json"
+}

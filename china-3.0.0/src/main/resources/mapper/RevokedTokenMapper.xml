@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.auth.mapper.RevokedTokenMapper">
+
+    <!--
+      JWT 吊销写入（W6-0.2 / 方案 C1）。
+
+      幂等策略：`ON DUPLICATE KEY UPDATE jti = jti` 是**显式空操作**——
+        · 首次登出：插入 1 行，返回 1；
+        · 重复登出：命中主键，SET 自身，返回 0（不改 revoked_at，保留首次吊销时刻）。
+      刻意不用 `INSERT IGNORE`：它会把"外键不存在 / 字段截断"降级成警告，
+      导致"登出看似成功、其实没写进去"，与 fail-closed 的取向相反。
+
+      不写 created_at 之类的额外列：表里只有 revoked_at（DEFAULT CURRENT_TIMESTAMP(3)），
+      时间戳由数据库给，避免应用与库时钟不一致。
+    -->
+    <insert id="insert" parameterType="com.zhichi.zhichibackend.module.auth.mapper.RevokedTokenMapper$RevokedTokenRow">
+        INSERT INTO revoked_token (jti, user_id, expires_at, reason, revoked_by)
+        VALUES (#{jti}, #{userId}, #{expiresAt}, #{reason}, #{revokedBy})
+        ON DUPLICATE KEY UPDATE jti = jti
+    </insert>
+
+    <!--
+      吊销判定：主键点查，命中即已吊销。
+      返回 0 表示"没有黑名单记录"——按未吊销处理（存量 token 兼容），
+      不区分"从未签发"与"已过期清理"，因为过期 token 在验签阶段就被 40103 拦掉了。
+    -->
+    <select id="countByJti" resultType="int">
+        SELECT COUNT(*)
+        FROM revoked_token
+        WHERE jti = #{jti}
+    </select>
+
+</mapper>

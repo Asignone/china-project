@@ -1,0 +1,246 @@
+<!-- pages/admin-announce/admin-announce.wxml — 管理员 · 平台公告发布 -->
+<view class="page">
+
+  <view class="hd">
+    <text class="hd-t">平台公告发布</text>
+    <text class="hd-d">全站公告 · 定向投放 · 定时发布 · 上下架管理</text>
+  </view>
+
+  <!-- KPI -->
+  <view class="card">
+    <view class="kpi-hd">
+      <text class="kpi-t">公告总览</text>
+      <text class="kpi-more" bindtap="openCreate">+ 发布公告</text>
+    </view>
+    <view class="kpi-row">
+      <view class="kpi-i"><text class="k-n">{{stats.published}}</text><text class="k-l">已发布</text></view>
+      <view class="kpi-i"><text class="k-n">{{stats.scheduled}}</text><text class="k-l">待发布</text></view>
+      <view class="kpi-i"><text class="k-n">{{stats.draft}}</text><text class="k-l">草稿</text></view>
+      <view class="kpi-i"><text class="k-n">{{stats.withdrawn}}</text><text class="k-l">已下架</text></view>
+    </view>
+    <view class="kpi-foot">
+      <text class="kf-l">累计阅读</text>
+      <text class="kf-v">{{stats.views}}</text>
+      <text class="kf-l">公告总量</text>
+      <text class="kf-v">{{stats.total}}</text>
+    </view>
+  </view>
+
+  <!-- 定向分布 -->
+  <view class="dist card">
+    <text class="dist-t">定向分布</text>
+    <view class="dist-row">
+      <view class="dist-i"><text class="di-n">{{_scopeCounts.all}}</text><text class="di-l">全部用户</text></view>
+      <view class="dist-i"><text class="di-n">{{_scopeCounts.shops}}</text><text class="di-l">仅商家</text></view>
+      <view class="dist-i"><text class="di-n">{{_scopeCounts.buyers}}</text><text class="di-l">仅顾客</text></view>
+    </view>
+  </view>
+
+  <!-- Tab -->
+  <scroll-view class="tabs" scroll-x="true" enable-flex="true">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="key"
+      class="tab {{tab === item.key ? 'on' : ''}}"
+      data-k="{{item.key}}"
+      bindtap="switchTab"
+    >
+      <text class="t-l">{{item.label}}</text>
+      <text class="t-c">{{_tabCounts[item.key]}}</text>
+    </view>
+  </scroll-view>
+
+  <!-- 列表 -->
+  <view wx:if="{{list.length === 0}}" class="empty">
+    <text class="empty-t">该状态下暂无公告</text>
+    <text class="empty-d">点击右上角「发布公告」或套用模板快速创建</text>
+  </view>
+
+  <view wx:for="{{list}}" wx:key="id" class="n-card" data-id="{{item.id}}" bindtap="openDetail">
+    <view class="n-top">
+      <view class="n-badges">
+        <text class="st {{item._statusCls}}">{{item._statusText}}</text>
+        <text class="n-type">{{item._typeText}}</text>
+        <text wx:if="{{item.top}}" class="n-top-tag">置顶</text>
+      </view>
+      <text class="n-scope">{{item._scopeText}}</text>
+    </view>
+    <text class="n-title">{{item.title}}</text>
+    <text class="n-brief">{{item._contentBrief}}</text>
+    <view class="n-foot">
+      <text class="n-time">
+        {{item.status === 'scheduled' ? '定时 ' + item._scheduledText : (item.status === 'published' ? '发布于 ' + item._publishedText : '创建于 ' + item._createdText)}}
+      </text>
+      <text wx:if="{{item.status === 'published'}}" class="n-views">阅读 {{item._viewsText}}</text>
+    </view>
+  </view>
+
+  <view class="pad"></view>
+</view>
+
+<!-- ============ 公告详情 ============ -->
+<view wx:if="{{detailOpen}}" class="mask" bindtap="closeDetail">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-hd">
+      <view>
+        <text class="sheet-t">公告详情</text>
+        <text class="sheet-sub">{{detail._typeText}} · {{detail._scopeText}}</text>
+      </view>
+      <text class="sheet-x" bindtap="closeDetail">✕</text>
+    </view>
+
+    <scroll-view class="sheet-body" scroll-y="true">
+      <view class="sec">
+        <view class="sec-hd">
+          <text class="st big {{detail._statusCls}}">{{detail._statusText}}</text>
+          <text wx:if="{{detail.top}}" class="top-tag">置顶展示</text>
+        </view>
+      </view>
+
+      <view class="sec">
+        <text class="sec-t">公告内容</text>
+        <text class="nt-title">{{detail.title}}</text>
+        <view class="nt-body">{{detail.content}}</view>
+      </view>
+
+      <view class="sec">
+        <text class="sec-t">发布信息</text>
+        <view class="kv"><text class="k">公告类型</text><text class="v">{{detail._typeText}}</text></view>
+        <view class="kv"><text class="k">投放定向</text><text class="v">{{detail._scopeText}}</text></view>
+        <view class="kv"><text class="k">是否置顶</text><text class="v">{{detail.top ? '置顶' : '不置顶'}}</text></view>
+        <view class="kv"><text class="k">创建时间</text><text class="v">{{detail._createdText}}</text></view>
+        <view wx:if="{{detail._scheduledText}}" class="kv"><text class="k">定时发布</text><text class="v">{{detail._scheduledText}}</text></view>
+        <view wx:if="{{detail._publishedText}}" class="kv"><text class="k">发布时间</text><text class="v">{{detail._publishedText}}</text></view>
+        <view wx:if="{{detail.status === 'published'}}" class="kv"><text class="k">阅读量</text><text class="v">{{detail._viewsText}}</text></view>
+      </view>
+    </scroll-view>
+
+    <view class="sheet-acts wrap">
+      <view wx:if="{{detail._canPublish}}" class="act main" bindtap="doPublish">立即发布</view>
+      <view wx:if="{{detail._canWithdraw}}" class="act mid" bindtap="doWithdraw">下架公告</view>
+      <view wx:if="{{detail._canRestore && detail.status === 'withdrawn'}}" class="act mid" bindtap="doRestore">转为草稿</view>
+      <view wx:if="{{detail._canEdit}}" class="act ghost" bindtap="openEdit">编辑</view>
+      <view wx:if="{{detail._canDelete}}" class="act bad" bindtap="doDelete">删除</view>
+      <view class="act ghost" bindtap="copyTitle">复制标题</view>
+    </view>
+  </view>
+</view>
+
+<!-- ============ 编辑面板 ============ -->
+<view wx:if="{{editor}}" class="mask" bindtap="closeEditor">
+  <view class="sheet tall" catchtap="noop">
+    <view class="sheet-hd">
+      <text class="sheet-t">{{editTitle}}</text>
+      <text class="sheet-x" bindtap="closeEditor">✕</text>
+    </view>
+
+    <scroll-view class="sheet-body" scroll-y="true">
+      <view class="tpl-bar">
+        <text class="tpl-tip">从模板快速开始，可节省编辑时间</text>
+        <text class="tpl-btn" bindtap="openTpl">套用模板</text>
+      </view>
+
+      <text class="lbl mt">公告标题</text>
+      <input class="inp" placeholder="如：关于平台系统维护的通知" value="{{form.title}}" bindinput="onFormTitle" maxlength="32" />
+
+      <text class="lbl mt">公告类型</text>
+      <view class="chips">
+        <view
+          wx:for="{{typeOpts}}"
+          wx:key="key"
+          class="chip pick {{form.type === item.key ? 'on' : ''}}"
+          data-k="{{item.key}}"
+          bindtap="pickType"
+        ><text class="chip-n">{{item.name}}</text></view>
+      </view>
+
+      <text class="lbl mt">投放定向</text>
+      <view class="scope-list">
+        <view
+          wx:for="{{scopeOpts}}"
+          wx:key="key"
+          class="scope-i {{form.scope === item.key ? 'on' : ''}}"
+          data-k="{{item.key}}"
+          bindtap="pickScope"
+        >
+          <view class="scope-radio"><view class="scope-inner"></view></view>
+          <view class="scope-body">
+            <text class="scope-n">{{item.name}}</text>
+            <text class="scope-d">{{item.desc}}</text>
+          </view>
+        </view>
+      </view>
+
+      <text class="lbl mt">公告正文</text>
+      <textarea
+        class="ta"
+        placeholder="请输入公告正文，将展示于目标用户的首页与消息中心"
+        value="{{form.content}}"
+        bindinput="onFormContent"
+        maxlength="600"
+      />
+      <text class="counter">{{form.content.length}} / 600</text>
+
+      <view class="sw-row">
+        <view class="sw-l">
+          <text class="sw-n">置顶展示</text>
+          <text class="sw-d">置顶公告将在列表最前并带醒目标识</text>
+        </view>
+        <view class="sw {{form.top ? 'on' : ''}}" bindtap="toggleTop">
+          <view class="sw-dot"></view>
+        </view>
+      </view>
+
+      <view class="sw-row">
+        <view class="sw-l">
+          <text class="sw-n">定时发布</text>
+          <text class="sw-d">开启后到点自动发布，无需手动操作</text>
+        </view>
+        <view class="sw {{form.scheduled ? 'on' : ''}}" bindtap="toggleScheduled">
+          <view class="sw-dot"></view>
+        </view>
+      </view>
+
+      <block wx:if="{{form.scheduled}}">
+        <view class="two">
+          <view class="two-i">
+            <text class="lbl mt">发布日期</text>
+            <picker mode="date" value="{{form.scheduledDate}}" bindchange="onSchedDate">
+              <view class="pick-inp"><text class="pick-v">{{form.scheduledDate || '请选择'}}</text></view>
+            </picker>
+          </view>
+          <view class="two-i">
+            <text class="lbl mt">发布时间</text>
+            <picker mode="time" value="{{form.scheduledTime}}" bindchange="onSchedTime">
+              <view class="pick-inp"><text class="pick-v">{{form.scheduledTime || '09:00'}}</text></view>
+            </picker>
+          </view>
+        </view>
+      </block>
+
+      <view wx:if="{{editError}}" class="err">{{editError}}</view>
+    </scroll-view>
+
+    <view class="sheet-acts">
+      <view class="act ghost" bindtap="closeEditor">取消</view>
+      <view class="act main" bindtap="submitEditor">{{form.scheduled ? '保存并定时' : '保存并发布'}}</view>
+    </view>
+  </view>
+</view>
+
+<!-- ============ 模板面板 ============ -->
+<view wx:if="{{tplPanel}}" class="mask" bindtap="closeTpl">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-hd">
+      <text class="sheet-t">公告模板</text>
+      <text class="sheet-x" bindtap="closeTpl">✕</text>
+    </view>
+    <scroll-view class="sheet-body" scroll-y="true">
+      <view wx:for="{{templates}}" wx:key="key" class="tpl-i" data-k="{{item.key}}" bindtap="useTpl">
+        <text class="tpl-n">{{item.name}}</text>
+        <text class="tpl-t">{{item.title}}</text>
+        <text class="tpl-c">{{item.content}}</text>
+      </view>
+    </scroll-view>
+  </view>
+</view>

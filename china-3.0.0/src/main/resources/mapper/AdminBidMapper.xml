@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.admin.mapper.AdminBidMapper">
+
+    <sql id="bidWhere">
+        WHERE 1 = 1
+        <if test="status != null">
+            AND b.status = #{status}
+        </if>
+        <if test="shopId != null">
+            AND b.shop_id = #{shopId}
+        </if>
+        <if test="keyword != null">
+            AND (b.keyword LIKE CONCAT('%', #{keyword}, '%')
+                 OR s.name LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+    </sql>
+
+    <sql id="bidColumns">
+        b.id, b.shop_id, s.name AS shop_name, b.keyword, b.match_type, b.bid_amount,
+        b.quality_score, b.region_code, b.daily_budget, b.landing_type, b.landing_id,
+        b.status, b.starts_at, b.ends_at, b.created_at
+    </sql>
+
+    <select id="countBids" resultType="long">
+        SELECT COUNT(*)
+        FROM keyword_bid b
+        JOIN shop s ON s.id = b.shop_id
+        <include refid="bidWhere"/>
+    </select>
+
+    <select id="selectBids"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminBidMapper$Row">
+        SELECT <include refid="bidColumns"/>
+        FROM keyword_bid b
+        JOIN shop s ON s.id = b.shop_id
+        <include refid="bidWhere"/>
+        ORDER BY b.bid_amount DESC, b.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="selectById"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminBidMapper$Row">
+        SELECT <include refid="bidColumns"/>
+        FROM keyword_bid b
+        JOIN shop s ON s.id = b.shop_id
+        WHERE b.id = #{id}
+    </select>
+
+    <insert id="insertBid" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO keyword_bid (shop_id, keyword, match_type, bid_amount, quality_score,
+                                 region_code, daily_budget, landing_type, landing_id,
+                                 status, starts_at, ends_at)
+        VALUES (#{shopId}, #{keyword}, #{matchType}, #{bidAmount}, 0,
+                #{regionCode}, #{dailyBudget}, #{landingType}, #{landingId},
+                #{status}, #{startsAt}, #{endsAt})
+    </insert>
+
+    <update id="updateBid">
+        UPDATE keyword_bid
+        <set>
+            <if test="keyword != null">keyword = #{keyword},</if>
+            <if test="matchType != null">match_type = #{matchType},</if>
+            <if test="bidAmount != null">bid_amount = #{bidAmount},</if>
+            <if test="dailyBudget != null">daily_budget = #{dailyBudget},</if>
+            <if test="regionCode != null">region_code = #{regionCode},</if>
+            <if test="landingType != null">landing_type = #{landingType},</if>
+            <if test="landingId != null">landing_id = #{landingId},</if>
+            <if test="startsAt != null">starts_at = #{startsAt},</if>
+            <if test="endsAt != null">ends_at = #{endsAt},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE keyword_bid
+        SET status = #{to}
+        WHERE id = #{id} AND status = #{from}
+    </update>
+
+</mapper>

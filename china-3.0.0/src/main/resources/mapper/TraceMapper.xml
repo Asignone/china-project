@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.trace.mapper.TraceMapper">
+
+    <sql id="traceColumns">
+        t.id,
+        t.trace_code,
+        t.status,
+        t.batch_no,
+        t.kiln_no,
+        t.fired_at,
+        t.certificate_no,
+        t.certificate_issuer,
+        t.report_url,
+        t.cert_status,
+        t.summary,
+        p.id                   AS product_id,
+        p.product_no,
+        p.title,
+        s.shop_no,
+        s.name                 AS shop_name,
+        s.level_code,
+        s.city,
+        u.nickname             AS artisan_name,
+        c_craft.category_code  AS craft_code,
+        c_craft.name           AS craft_name,
+        c_craft.description    AS craft_check,
+        c_sub.name             AS craft_sub_name,
+        c_region.category_code AS region_code,
+        c_region.name          AS region_name,
+        (SELECT pm.object_key FROM product_media pm
+          WHERE pm.product_id = p.id AND pm.media_role = 'cover'
+          ORDER BY pm.sort_no, pm.id LIMIT 1) AS cover_key
+    </sql>
+
+    <!--
+      R19 溯源隔离 + 状态收紧（方案 §6.1#10 / §6.3）：
+
+      1) 只允许 on_sale：下架/草稿/待审/软删作品一律查不到溯源（两条入口共用本片段，不会漏一条）；
+      2) 测试数据默认不可见：includeTest=false 时排除 is_test=1 店铺，
+         即"通过溯源码绕过商品详情隔离"这条路被堵死；
+      3) 开关开启时仍须满足 on_sale（第 1 点不受开关影响）。
+    -->
+    <sql id="traceFrom">
+        FROM product_trace t
+        JOIN product p ON p.id = t.product_id AND p.deleted_at IS NULL AND p.status = 'on_sale'
+        JOIN shop s ON s.id = p.shop_id AND s.deleted_at IS NULL
+        <if test="!includeTest">
+            AND s.is_test = 0
+        </if>
+        LEFT JOIN user_account u ON u.id = s.owner_user_id AND u.deleted_at IS NULL
+        LEFT JOIN catalog_category c_craft ON c_craft.id = p.craft_id
+        LEFT JOIN catalog_category c_sub ON c_sub.id = p.craft_sub_id
+        LEFT JOIN catalog_category c_region ON c_region.id = t.origin_region_id
+    </sql>
+
+    <select id="selectByCode"
+            resultType="com.zhichi.zhichibackend.module.trace.mapper.TraceMapper$TraceRow">
+        SELECT <include refid="traceColumns"/>
+        <include refid="traceFrom"/>
+        WHERE t.trace_code = #{traceCode}
+    </select>
+
+    <select id="selectByProductId"
+            resultType="com.zhichi.zhichibackend.module.trace.mapper.TraceMapper$TraceRow">
+        SELECT <include refid="traceColumns"/>
+        <include refid="traceFrom"/>
+        WHERE t.product_id = #{productId}
+    </select>
+
+    <select id="selectNodes"
+            resultType="com.zhichi.zhichibackend.module.trace.mapper.TraceMapper$NodeRow">
+        SELECT n.node_type, n.node_name, n.description, n.operator,
+               n.occurred_at, n.media_key, n.sort_no
+        FROM product_trace_node n
+        WHERE n.trace_id = #{traceId}
+        ORDER BY n.sort_no, n.id
+    </select>
+
+    <select id="selectAttributes"
+            resultType="com.zhichi.zhichibackend.module.trace.mapper.TraceMapper$AttrRow">
+        SELECT pa.attribute_group, pa.attribute_name, pa.attribute_value
+        FROM product_attribute pa
+        WHERE pa.product_id = #{productId}
+        ORDER BY pa.attribute_group, pa.sort_no, pa.id
+    </select>
+
+</mapper>

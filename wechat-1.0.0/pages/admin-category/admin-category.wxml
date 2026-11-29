@@ -1,0 +1,367 @@
+<!-- pages/admin-category/admin-category.wxml — 管理员 · 类目与标签配置 -->
+<view class="page">
+  <view style="margin:16rpx 24rpx 0;padding:16rpx 20rpx;border-radius:12rpx;background:#FFF6E6;border:1rpx solid #E8C88A;color:#8C6A2F;font-size:22rpx;line-height:1.6;">⚠ 本模块尚未接入后端：页面内容为示例数据，仅用于查看交互，<text style="font-weight:700">不可作为业务依据</text>；所有按钮不会写入数据库。</view>
+
+
+  <view class="hd">
+    <text class="hd-t">类目与标签配置</text>
+    <text class="hd-d">场景 / 器形 / 工艺三级类目 · 标签库维护 · 类目关联</text>
+  </view>
+
+  <!-- KPI -->
+  <view class="card">
+    <view class="kpi-row">
+      <view class="kpi-i"><text class="k-n">{{stats.sceneCount}}</text><text class="k-l">场景类目</text></view>
+      <view class="kpi-i"><text class="k-n">{{stats.vesselCount}}</text><text class="k-l">器形</text></view>
+      <view class="kpi-i"><text class="k-n">{{stats.craftCount}}</text><text class="k-l">工艺类目</text></view>
+      <view class="kpi-i"><text class="k-n">{{stats.craftSubCount}}</text><text class="k-l">工艺细分</text></view>
+      <view class="kpi-i"><text class="k-n">{{stats.tagCount}}</text><text class="k-l">标签</text></view>
+    </view>
+    <view class="kpi-foot">
+      <text class="kf-l">启用场景</text>
+      <text class="kf-v">{{stats.sceneEnabled}}/{{stats.sceneCount}}</text>
+      <text class="kf-l">启用工艺</text>
+      <text class="kf-v">{{stats.craftEnabled}}/{{stats.craftCount}}</text>
+      <text class="kf-l">类目标签关联</text>
+      <text class="kf-v">{{stats.bindingCount}}</text>
+    </view>
+  </view>
+
+  <!-- Tab -->
+  <scroll-view class="tabs" scroll-x="true" enable-flex="true">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="key"
+      class="tab {{tab === item.key ? 'on' : ''}}"
+      data-k="{{item.key}}"
+      bindtap="switchTab"
+    ><text class="t-l">{{item.label}}</text></view>
+  </scroll-view>
+
+  <!-- ==================== 场景类目 ==================== -->
+  <block wx:if="{{tab === 'scene'}}">
+    <view class="bar">
+      <text class="bar-t">一级类目 · 场景</text>
+      <view class="add" data-k="scene" bindtap="openAdd"><text class="add-t">+ 新增场景</text></view>
+    </view>
+
+    <view wx:for="{{scenes}}" wx:key="id" class="row-card">
+      <view class="row-top">
+        <view class="row-l">
+          <view class="row-n-row">
+            <view class="idx">{{item._idx}}</view>
+            <text class="row-n">{{item.name}}</text>
+            <text class="state {{item.enabled ? 'on' : 'off'}}">{{item.enabled ? '启用' : '停用'}}</text>
+          </view>
+          <text class="row-d">{{item.desc}}</text>
+        </view>
+        <view class="row-r">
+          <text class="row-cnt">{{item._subCount}} 器形</text>
+          <text class="row-arrow" data-id="{{item.id}}" bindtap="toggleScene">{{openScene === item.id ? '收起 ▴' : '展开 ▾'}}</text>
+        </view>
+      </view>
+
+      <!-- 排序与关联 -->
+      <view class="row-acts">
+        <text class="ra {{item._canUp ? '' : 'dis'}}" data-id="{{item.id}}" data-d="up" bindtap="moveScene">上移</text>
+        <text class="ra {{item._canDown ? '' : 'dis'}}" data-id="{{item.id}}" data-d="down" bindtap="moveScene">下移</text>
+        <text class="ra" data-id="{{item.id}}" bindtap="openBind">关联标签（{{item._tagCount}}）</text>
+        <text class="ra" data-id="{{item.id}}" bindtap="openEditScene">编辑</text>
+        <text class="ra" data-id="{{item.id}}" bindtap="toggleSceneEnabled">{{item.enabled ? '停用' : '启用'}}</text>
+        <text class="ra danger" data-id="{{item.id}}" bindtap="delScene">删除</text>
+      </view>
+
+      <!-- 展开：器形 + 已绑定标签 -->
+      <view wx:if="{{openScene === item.id}}" class="sub-wrap">
+        <view class="sub-hd">
+          <text class="sub-t">二级类目 · 器形</text>
+          <text class="sub-add" data-k="vessel" data-scope="{{item.id}}" bindtap="openAdd">+ 添加器形</text>
+        </view>
+        <view class="chips">
+          <view wx:for="{{item._vesselList}}" wx:for-item="v" wx:key="name" class="chip">
+            <text class="chip-n">{{v.name}}</text>
+            <text class="chip-x" data-sid="{{item.id}}" data-name="{{v.name}}" bindtap="delVessel">✕</text>
+          </view>
+          <text wx:if="{{item._subCount === 0}}" class="chips-none">暂无器形，点击右上角添加</text>
+        </view>
+
+        <view class="sub-hd mt">
+          <text class="sub-t">已绑定标签（{{item._tagCount}}）</text>
+        </view>
+        <view class="chips">
+          <view wx:for="{{item._tagList}}" wx:for-item="tg" wx:key="id" class="chip bound {{tg._missing ? 'bad' : ''}}">
+            <text class="chip-n">{{tg.name}}</text>
+          </view>
+          <text wx:if="{{item._tagCount === 0}}" class="chips-none">该场景尚未关联标签，可在「关联标签」中配置</text>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- ==================== 器形总览 ==================== -->
+  <block wx:elif="{{tab === 'vessel'}}">
+    <view class="bar">
+      <text class="bar-t">按场景查看器形（二级类目）</text>
+    </view>
+    <view wx:for="{{scenes}}" wx:key="id" class="row-card">
+      <view class="row-top plain">
+        <view class="row-l">
+          <text class="row-n">{{item.name}}</text>
+          <text class="row-d">{{item._subCount}} 个器形 · {{item._subText}}</text>
+        </view>
+        <text class="sub-add" data-k="vessel" data-scope="{{item.id}}" bindtap="openAdd">+ 添加</text>
+      </view>
+      <view class="chips">
+        <view wx:for="{{item._vesselList}}" wx:for-item="v" wx:key="name" class="chip">
+          <text class="chip-n">{{v.name}}</text>
+          <text class="chip-x" data-sid="{{item.id}}" data-name="{{v.name}}" bindtap="delVessel">✕</text>
+        </view>
+        <text wx:if="{{item._subCount === 0}}" class="chips-none">暂无器形</text>
+      </view>
+    </view>
+  </block>
+
+  <!-- ==================== 工艺类目 ==================== -->
+  <block wx:elif="{{tab === 'craft'}}">
+    <view class="bar">
+      <text class="bar-t">三级类目 · 工艺</text>
+      <view class="add" data-k="craft" bindtap="openAdd"><text class="add-t">+ 新增工艺</text></view>
+    </view>
+
+    <view wx:for="{{crafts}}" wx:key="id" class="row-card">
+      <view class="row-top">
+        <view class="row-l">
+          <view class="row-n-row">
+            <view class="idx">{{item._idx}}</view>
+            <text class="row-n">{{item.name}}</text>
+            <text class="state {{item.enabled ? 'on' : 'off'}}">{{item.enabled ? '启用' : '停用'}}</text>
+          </view>
+          <text class="row-d">{{item.check || '暂无鉴别要点'}}</text>
+        </view>
+        <view class="row-r">
+          <text class="row-cnt">{{item._subCount}} 细分</text>
+          <text class="row-arrow" data-id="{{item.id}}" bindtap="toggleCraft">{{openCraft === item.id ? '收起 ▴' : '展开 ▾'}}</text>
+        </view>
+      </view>
+
+      <view class="row-acts">
+        <text class="ra {{item._canUp ? '' : 'dis'}}" data-id="{{item.id}}" data-d="up" bindtap="moveCraft">上移</text>
+        <text class="ra {{item._canDown ? '' : 'dis'}}" data-id="{{item.id}}" data-d="down" bindtap="moveCraft">下移</text>
+        <text class="ra" data-id="{{item.id}}" bindtap="openEditCraft">编辑</text>
+        <text class="ra" data-id="{{item.id}}" bindtap="toggleCraftEnabled">{{item.enabled ? '停用' : '启用'}}</text>
+        <text class="ra danger" data-id="{{item.id}}" bindtap="delCraft">删除</text>
+      </view>
+
+      <view wx:if="{{openCraft === item.id}}" class="sub-wrap">
+        <view class="sub-hd">
+          <text class="sub-t">细分工艺</text>
+          <text class="sub-add" data-k="craftsub" data-scope="{{item.id}}" bindtap="openAdd">+ 添加细分</text>
+        </view>
+        <view class="chips">
+          <view wx:for="{{item._subList}}" wx:for-item="v" wx:key="name" class="chip">
+            <text class="chip-n">{{v.name}}</text>
+            <text class="chip-x" data-cid="{{item.id}}" data-name="{{v.name}}" bindtap="delCraftSub">✕</text>
+          </view>
+          <text wx:if="{{item._subCount === 0}}" class="chips-none">暂无细分工艺</text>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- ==================== 标签库 ==================== -->
+  <block wx:else>
+    <view class="bar">
+      <text class="bar-t">标签库</text>
+      <view class="bar-r">
+        <text class="bar-link" bindtap="toggleTagBatch">{{tagBatch ? '退出批量' : '批量管理'}}</text>
+        <view class="add" data-k="tag" bindtap="openAdd"><text class="add-t">+ 新增标签</text></view>
+      </view>
+    </view>
+
+    <scroll-view class="g-tabs" scroll-x="true" enable-flex="true">
+      <view
+        wx:for="{{tagGroupOpts}}"
+        wx:key="key"
+        class="g-tab {{tagGroup === item.key ? 'on' : ''}}"
+        data-k="{{item.key}}"
+        bindtap="switchTagGroup"
+      ><text class="g-t-l">{{item.name}}</text></view>
+    </scroll-view>
+
+    <view class="tag-stats">
+      <text class="ts">共 {{tags.length}} 个标签</text>
+      <text class="ts">启用 {{stats.tagEnabled}}</text>
+      <text class="ts">热门 {{stats.tagHot}}</text>
+      <text class="ts">关联 {{stats.bindingCount}}</text>
+    </view>
+
+    <!-- 批量工具条 -->
+    <view wx:if="{{tagBatch}}" class="batch-bar">
+      <view class="bb-l" bindtap="toggleTagPickAll">
+        <view class="bb-check {{_tagAllChecked ? 'on' : ''}}">✓</view>
+        <text class="bb-t">全选当前分组</text>
+      </view>
+      <text class="bb-n">已选 {{_tagSelCount}}</text>
+    </view>
+
+    <view wx:if="{{tagsFiltered.length === 0}}" class="empty">
+      <text class="empty-t">该分组下暂无标签</text>
+    </view>
+
+    <view wx:for="{{tagsFiltered}}" wx:key="id" class="tag-card" data-id="{{item.id}}" bindtap="{{tagBatch ? 'toggleTagPick' : 'noop'}}">
+      <view wx:if="{{tagBatch}}" class="t-check {{tagSel[item.id] ? 'on' : ''}}">✓</view>
+      <view class="tag-l">
+        <view class="tag-n-row">
+          <text class="tag-n">{{item.name}}</text>
+          <text wx:if="{{item.hot}}" class="hot">热门</text>
+          <text wx:if="{{!item.enabled}}" class="off">已停用</text>
+        </view>
+        <text class="tag-g">{{item._groupText}} · {{item._usageText}}</text>
+      </view>
+      <view class="tag-acts">
+        <text class="ta-btn" data-id="{{item.id}}" catchtap="openEditTag">编辑</text>
+        <text class="ta-btn {{item.hot ? 'on' : ''}}" data-id="{{item.id}}" catchtap="toggleTagHot">热门</text>
+        <text class="ta-btn {{item.enabled ? 'on' : ''}}" data-id="{{item.id}}" catchtap="toggleTagEnabled">{{item.enabled ? '停用' : '启用'}}</text>
+        <text class="ta-btn danger" data-id="{{item.id}}" catchtap="delTag">删除</text>
+      </view>
+    </view>
+
+    <!-- 批量操作底栏 -->
+    <view wx:if="{{tagBatch}}" class="batch-foot">
+      <view class="bf-btn" data-a="enable" bindtap="batchTagAction">启用</view>
+      <view class="bf-btn" data-a="disable" bindtap="batchTagAction">停用</view>
+      <view class="bf-btn" data-a="hot" bindtap="batchTagAction">设热门</view>
+      <view class="bf-btn bad" bindtap="batchTagRemove">删除</view>
+    </view>
+  </block>
+
+  <view class="pad"></view>
+</view>
+
+<!-- ============ 编辑面板 ============ -->
+<view wx:if="{{editor}}" class="mask" bindtap="closeEditor">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-hd">
+      <text class="sheet-t">{{editTitle}}</text>
+      <text class="sheet-x" bindtap="closeEditor">✕</text>
+    </view>
+
+    <scroll-view class="sheet-body" scroll-y="true">
+      <text class="lbl">{{editKind === 'vessel' ? '器形名称' : (editKind === 'craftsub' ? '细分名称' : '名称')}}</text>
+      <input
+        class="inp {{editErrKey === 'name' ? 'bad' : ''}}"
+        placeholder="请输入名称"
+        value="{{form.name}}"
+        bindinput="onFormName"
+        maxlength="20"
+      />
+
+      <block wx:if="{{editKind === 'scene' || editKind === 'sceneEdit'}}">
+        <text class="lbl mt">类目说明</text>
+        <textarea class="ta" placeholder="该场景的适用说明，展示于市集筛选页" value="{{form.desc}}" bindinput="onFormDesc" maxlength="80" />
+      </block>
+
+      <block wx:if="{{editKind === 'craft' || editKind === 'craftEdit'}}">
+        <text class="lbl mt">鉴别要点</text>
+        <textarea class="ta" placeholder="该工艺的鉴别要点，用于作品发布引导" value="{{form.desc}}" bindinput="onFormDesc" maxlength="80" />
+      </block>
+
+      <block wx:if="{{editKind === 'tag' || editKind === 'tagEdit'}}">
+        <text class="lbl mt">所属分组</text>
+        <view class="chips">
+          <view
+            wx:for="{{tagGroups}}"
+            wx:key="*this"
+            class="chip pick {{form.group === item ? 'on' : ''}}"
+            data-g="{{item}}"
+            bindtap="pickTagGroup"
+          ><text class="chip-n">{{item}}</text></view>
+        </view>
+
+        <block wx:if="{{editKind === 'tagEdit'}}">
+          <view class="sw-row">
+            <view class="sw-l">
+              <text class="sw-n">启用该标签</text>
+              <text class="sw-d">停用后不再于市集筛选与发布引导中展示</text>
+            </view>
+            <view class="sw {{tagEnabled ? 'on' : ''}}" bindtap="toggleTagEnabledForm">
+              <view class="sw-dot"></view>
+            </view>
+          </view>
+          <view class="sw-row">
+            <view class="sw-l">
+              <text class="sw-n">设为热门标签</text>
+              <text class="sw-d">热门标签将优先展示于筛选区</text>
+            </view>
+            <view class="sw {{tagHot ? 'on' : ''}}" bindtap="toggleTagHotForm">
+              <view class="sw-dot"></view>
+            </view>
+          </view>
+        </block>
+      </block>
+
+      <view wx:if="{{editError}}" class="err">{{editError}}</view>
+    </scroll-view>
+
+    <view class="sheet-acts">
+      <view class="act ghost" bindtap="closeEditor">取消</view>
+      <view class="act main" bindtap="submitEditor">保存</view>
+    </view>
+  </view>
+</view>
+
+<!-- ============ 标签-类目关联面板 ============ -->
+<view wx:if="{{bindPanel}}" class="mask" bindtap="closeBind">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-hd">
+      <view>
+        <text class="sheet-t">关联标签</text>
+        <text class="sheet-sub">{{bindSceneName}} · 已选 {{_bindCount}} 个</text>
+      </view>
+      <text class="sheet-x" bindtap="closeBind">✕</text>
+    </view>
+    <scroll-view class="sheet-body" scroll-y="true">
+      <text class="bind-tip">勾选的标签将出现在该场景的筛选区，并用于作品发布的标签建议。</text>
+      <view class="bind-list">
+        <view
+          wx:for="{{bindList}}"
+          wx:key="id"
+          class="bind-i {{item._on ? 'on' : ''}} {{item._disabled ? 'dis' : ''}}"
+          data-tid="{{item.id}}"
+          bindtap="toggleBind"
+        >
+          <view class="bind-check {{item._on ? 'on' : ''}}">✓</view>
+          <view class="bind-b">
+            <text class="bind-n">{{item.name}}</text>
+            <text class="bind-g">{{item.group}}</text>
+          </view>
+          <text wx:if="{{item._disabled}}" class="bind-off">已停用</text>
+        </view>
+      </view>
+    </scroll-view>
+    <view class="sheet-acts">
+      <view class="act ghost" bindtap="closeBind">取消</view>
+      <view class="act main" bindtap="saveBind">保存关联</view>
+    </view>
+  </view>
+</view>
+
+<!-- ============ 引用保护确认面板 ============ -->
+<view wx:if="{{confirmPanel}}" class="mask" bindtap="closeConfirm">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-hd">
+      <text class="sheet-t">{{confirmTitle}}</text>
+      <text class="sheet-x" bindtap="closeConfirm">✕</text>
+    </view>
+    <view class="sheet-body">
+      <view class="danger-box">
+        <text class="db-i">⚠</text>
+        <text class="db-t">{{confirmText}}</text>
+      </view>
+    </view>
+    <view class="sheet-acts">
+      <view class="act ghost" bindtap="closeConfirm">取消</view>
+      <view class="act bad" bindtap="doConfirm">确认删除</view>
+    </view>
+  </view>
+</view>

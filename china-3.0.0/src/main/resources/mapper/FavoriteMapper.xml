@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  收藏。幂等由唯一索引 uk_user_target(user_id, target_type, target_id) 保证：
+  收藏用 INSERT IGNORE、取消用无条件 DELETE，重复调用不会报错也不会产生脏行。
+  所有语句都带 user_id（来自已验签身份），因此只可能作用于本人数据。
+-->
+<mapper namespace="com.zhichi.zhichibackend.module.favorite.mapper.FavoriteMapper">
+
+    <select id="selectProductIds"
+            resultType="com.zhichi.zhichibackend.module.favorite.mapper.FavoriteMapper$FavoriteRow">
+        SELECT f.target_id, f.created_at
+        FROM user_favorite f
+        WHERE f.user_id = #{userId}
+          AND f.target_type = 'product'
+        ORDER BY f.created_at DESC, f.id DESC
+    </select>
+
+    <!-- 店铺卡片需要的展示字段与 /shops 列表同源：等级、城市、粉丝、封面渐变色取店内首个在售作品 -->
+    <select id="selectShops"
+            resultType="com.zhichi.zhichibackend.module.favorite.mapper.FavoriteMapper$ShopRow">
+        SELECT s.id,
+               s.shop_no,
+               s.name,
+               s.intro,
+               s.level_code,
+               s.city,
+               s.fans_count,
+               s.years_in_business,
+               u.nickname            AS artisan_name,
+               u.avatar_url          AS avatar_url,
+               (SELECT p2.theme_color_from FROM product p2
+                 WHERE p2.shop_id = s.id AND p2.status = 'on_sale' AND p2.deleted_at IS NULL
+                 ORDER BY p2.id LIMIT 1) AS theme_color_from,
+               (SELECT p2.theme_color_to FROM product p2
+                 WHERE p2.shop_id = s.id AND p2.status = 'on_sale' AND p2.deleted_at IS NULL
+                 ORDER BY p2.id LIMIT 1) AS theme_color_to,
+               f.created_at
+        FROM user_favorite f
+        JOIN shop s ON s.id = f.target_id AND s.deleted_at IS NULL
+        LEFT JOIN user_account u ON u.id = s.owner_user_id AND u.deleted_at IS NULL
+        WHERE f.user_id = #{userId}
+          AND f.target_type = 'shop'
+        ORDER BY f.created_at DESC, f.id DESC
+    </select>
+
+    <select id="exists" resultType="int">
+        SELECT COUNT(*)
+        FROM user_favorite f
+        WHERE f.user_id = #{userId}
+          AND f.target_type = #{targetType}
+          AND f.target_id = #{targetId}
+    </select>
+
+    <insert id="insertIgnore">
+        INSERT IGNORE INTO user_favorite (user_id, target_type, target_id)
+        VALUES (#{userId}, #{targetType}, #{targetId})
+    </insert>
+
+    <delete id="delete">
+        DELETE FROM user_favorite
+        WHERE user_id = #{userId}
+          AND target_type = #{targetType}
+          AND target_id = #{targetId}
+    </delete>
+
+    <select id="selectProduct"
+            resultType="com.zhichi.zhichibackend.module.favorite.mapper.FavoriteMapper$ProductRef">
+        SELECT p.id,
+               p.status,
+               p.deleted_at,
+               s.is_test AS shop_is_test
+        FROM product p
+        JOIN shop s ON s.id = p.shop_id AND s.deleted_at IS NULL
+        WHERE p.id = #{id}
+          AND p.deleted_at IS NULL
+    </select>
+
+    <select id="selectShopById"
+            resultType="com.zhichi.zhichibackend.module.favorite.mapper.FavoriteMapper$ShopRef">
+        SELECT s.id, s.shop_no, s.status, s.deleted_at, s.is_test
+        FROM shop s
+        WHERE s.id = #{id}
+          AND s.deleted_at IS NULL
+    </select>
+
+    <select id="selectShopByNo"
+            resultType="com.zhichi.zhichibackend.module.favorite.mapper.FavoriteMapper$ShopRef">
+        SELECT s.id, s.shop_no, s.status, s.deleted_at, s.is_test
+        FROM shop s
+        WHERE s.shop_no = #{shopNo}
+          AND s.deleted_at IS NULL
+    </select>
+
+</mapper>

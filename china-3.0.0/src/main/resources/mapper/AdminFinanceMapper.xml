@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.admin.mapper.AdminFinanceMapper">
+
+    <!-- ==================== 结算单 ==================== -->
+
+    <sql id="settlementWhere">
+        WHERE 1 = 1
+        <if test="shopId != null">
+            AND st.shop_id = #{shopId}
+        </if>
+        <if test="status != null">
+            AND st.status = #{status}
+        </if>
+        <if test="periodFrom != null">
+            AND st.period_end &gt;= #{periodFrom}
+        </if>
+        <if test="periodTo != null">
+            AND st.period_start &lt;= #{periodTo}
+        </if>
+    </sql>
+
+    <sql id="settlementColumns">
+        st.id, st.settlement_no, st.shop_id, s.name AS shop_name,
+        st.period_start, st.period_end, st.gross_amount, st.commission_amount,
+        st.refund_amount, st.payable_amount, st.status, st.paid_at, st.created_at,
+        (SELECT COUNT(*) FROM shop_settlement_item si WHERE si.settlement_id = st.id) AS item_count
+    </sql>
+
+    <select id="countSettlements" resultType="long">
+        SELECT COUNT(*)
+        FROM shop_settlement st
+        JOIN shop s ON s.id = st.shop_id
+        <include refid="settlementWhere"/>
+    </select>
+
+    <select id="selectSettlements"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminFinanceMapper$SettlementRow">
+        SELECT <include refid="settlementColumns"/>
+        FROM shop_settlement st
+        JOIN shop s ON s.id = st.shop_id
+        <include refid="settlementWhere"/>
+        ORDER BY st.period_end DESC, st.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="selectSettlementByNo"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminFinanceMapper$SettlementRow">
+        SELECT <include refid="settlementColumns"/>
+        FROM shop_settlement st
+        JOIN shop s ON s.id = st.shop_id
+        WHERE st.settlement_no = #{settlementNo}
+    </select>
+
+    <select id="selectSettlementItems"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminFinanceMapper$SettlementItemRow">
+        SELECT si.id, si.order_id, o.order_no, so.shop_order_no,
+               si.amount, si.commission_amount, si.refund_amount, so.created_at
+        FROM shop_settlement_item si
+        JOIN orders o ON o.id = si.order_id
+        JOIN shop_orders so ON so.id = si.shop_order_id
+        WHERE si.settlement_id = #{settlementId}
+        ORDER BY si.id
+    </select>
+
+    <!-- ==================== 平台流水 ==================== -->
+
+    <sql id="ledgerWhere">
+        WHERE 1 = 1
+        <if test="accountType != null">
+            AND account_type = #{accountType}
+        </if>
+        <if test="direction != null">
+            AND direction = #{direction}
+        </if>
+        <if test="sourceType != null">
+            AND source_type = #{sourceType}
+        </if>
+        <if test="from != null">
+            AND occurred_at &gt;= #{from}
+        </if>
+        <if test="to != null">
+            AND occurred_at &lt; #{to}
+        </if>
+    </sql>
+
+    <select id="countLedger" resultType="long">
+        SELECT COUNT(*) FROM platform_ledger_entry
+        <include refid="ledgerWhere"/>
+    </select>
+
+    <select id="selectLedger"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminFinanceMapper$LedgerRow">
+        SELECT id, entry_no, account_type, direction, amount, source_type, source_id, occurred_at
+        FROM platform_ledger_entry
+        <include refid="ledgerWhere"/>
+        ORDER BY occurred_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- ==================== 概览 ==================== -->
+
+    <select id="summarizeSettlements"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminFinanceMapper$SettlementSummaryRow">
+        SELECT status, COUNT(*) AS total, COALESCE(SUM(payable_amount), 0) AS payable_amount
+        FROM shop_settlement
+        GROUP BY status
+    </select>
+
+    <select id="selectTradeSummary"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminFinanceMapper$TradeSummary">
+        SELECT COUNT(*) AS total_order_count,
+               COALESCE(SUM(CASE WHEN paid_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS paid_order_count,
+               COALESCE(SUM(paid_amount), 0) AS paid_amount,
+               COALESCE(SUM(refunded_amount), 0) AS refunded_amount,
+               COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0) AS completed_order_count
+        FROM orders
+    </select>
+
+    <!-- 待结算：子单完成且尚未归集的金额（与 shop_orders.settle_status 口径一致） -->
+    <select id="sumPendingSettle" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(payable_amount), 0)
+        FROM shop_orders
+        WHERE settle_status = 'pending'
+          AND status = 'completed'
+    </select>
+
+    <select id="summarizeLedger"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminFinanceMapper$LedgerDirectionRow">
+        SELECT direction, COUNT(*) AS total, COALESCE(SUM(amount), 0) AS amount
+        FROM platform_ledger_entry
+        GROUP BY direction
+    </select>
+
+</mapper>

@@ -1,0 +1,133 @@
+/* pages/debug/debug.wxss — 开发调试面板
+   沿用执瓷陶土色系：底色 #F9F7F4 / 卡片白 / 强调 #B06550 / 深陶 #8C4A38 */
+.page { padding: 24rpx 24rpx 90rpx; }
+
+.mono {
+  font-family: 'SF Mono', Consolas, 'Courier New', monospace;
+  letter-spacing: 0;
+}
+
+/* ---------- 当前状态 ---------- */
+.hero { padding: 30rpx 30rpx 26rpx; margin-bottom: 8rpx; }
+.hero-head { display: flex; align-items: center; justify-content: space-between; }
+.hero-k { font-size: 24rpx; color: #A99B8C; letter-spacing: 1px; }
+.env-chip {
+  font-size: 20rpx; color: #8C4A38; background: #F6EEE2;
+  padding: 4rpx 14rpx; border-radius: 999rpx; font-weight: 600;
+}
+.hero-main { display: flex; align-items: center; margin: 14rpx 0 22rpx; }
+.dot {
+  width: 16rpx; height: 16rpx; border-radius: 50%; margin-right: 14rpx;
+}
+.dot-local { background: #C9A227; box-shadow: 0 0 0 6rpx rgba(201, 162, 39, .14); }
+.dot-remote { background: #6E8B5E; box-shadow: 0 0 0 6rpx rgba(110, 139, 94, .16); }
+.hero-name {
+  font-family: "Kaiti SC", KaiTi, STKaiti, serif;
+  font-size: 44rpx; font-weight: 700; color: #2C2521; letter-spacing: 1rpx;
+}
+.kv {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  padding-top: 12rpx;
+}
+.k { font-size: 24rpx; color: #A99B8C; flex-shrink: 0; margin-right: 20rpx; }
+.v {
+  font-size: 24rpx; color: #3B322B; text-align: right;
+  word-break: break-all; line-height: 1.5;
+}
+.v.warn { color: #C0392B; }
+
+/* ---------- 一键切换 ---------- */
+.sec-title { font-size: 24rpx; color: #A99B8C; padding: 30rpx 10rpx 14rpx; letter-spacing: 1px; }
+.switch-row { display: flex; }
+.switch-card {
+  position: relative; flex: 1; background: #FFFFFF; border-radius: 28rpx;
+  padding: 30rpx 24rpx 26rpx; margin-right: 18rpx;
+  display: flex; flex-direction: column;
+  box-shadow: 0 8rpx 32rpx rgba(44, 37, 33, .06);
+  border: 2rpx solid transparent;
+}
+.switch-card:last-child { margin-right: 0; }
+.switch-card.on {
+  background: linear-gradient(135deg, #B06550 0%, #8C4A38 100%);
+  box-shadow: 0 10rpx 28rpx rgba(140, 74, 56, .26);
+}
+.sc-ico { font-size: 40rpx; line-height: 1.2; }
+.sc-t { font-size: 30rpx; font-weight: 700; color: #2C2521; margin-top: 10rpx; }
+.sc-s { font-size: 21rpx; color: #A99B8C; margin-top: 4rpx; }
+.switch-card.on .sc-t { color: #FFFFFF; }
+.switch-card.on .sc-s { color: rgba(255, 255, 255, .78); }
+.sc-tag {
+  position: absolute; top: 22rpx; right: 22rpx;
+  font-size: 18rpx; color: #8C4A38; background: rgba(255, 255, 255, .92);
+  padding: 2rpx 10rpx; border-radius: 999rpx; font-weight: 600;
+}
+
+.tip {
+  font-size: 21rpx; color: #A99B8C; line-height: 1.6;
+  padding: 14rpx 10rpx 0;
+}
+.tip.bad { color: #C0392B; }
+
+/* ---------- 接口地址 ---------- */
+.panel { padding: 6rpx 26rpx; }
+.addr {
+  display: flex; align-items: center;
+  padding: 24rpx 0; border-bottom: 1rpx solid #F7EFE4;
+}
+.addr:last-of-type { border-bottom: none; }
+.radio {
+  width: 30rpx; height: 30rpx; border-radius: 50%; flex-shrink: 0;
+  border: 2rpx solid #DED3C6; margin-right: 20rpx; box-sizing: border-box;
+}
+.radio-on { border-width: 8rpx; border-color: #B06550; }
+.addr-body { flex: 1; min-width: 0; }
+.addr-t { font-size: 27rpx; color: #3B322B; }
+.addr-b { font-size: 21rpx; color: #BDB0A2; margin-top: 4rpx; word-break: break-all; }
+.addr-hint { font-size: 20rpx; color: #C9BCAE; margin-left: 16rpx; flex-shrink: 0; }
+
+.custom {
+  display: flex; align-items: center; gap: 16rpx;
+  padding: 4rpx 0 24rpx;
+}
+.ipt {
+  flex: 1; height: 76rpx; background: #FBF7F1; border-radius: 16rpx;
+  padding: 0 20rpx; font-size: 24rpx; color: #2C2521;
+}
+.ph { color: #C9BCAE; }
+.save {
+  width: 150rpx; height: 76rpx; line-height: 76rpx; font-size: 26rpx;
+  border-radius: 16rpx; margin: 0; padding: 0;
+}
+
+/* ---------- 连通性 ---------- */
+.probe { padding: 26rpx; }
+.probe-btn {
+  height: 84rpx; line-height: 84rpx; font-size: 27rpx; margin: 0;
+}
+.probe-res {
+  margin-top: 20rpx; padding: 20rpx 22rpx; border-radius: 18rpx;
+  display: flex; flex-direction: column;
+}
+.probe-res.ok { background: #EFF4EC; }
+.probe-res.bad { background: #FBEFEC; }
+.pr-t { font-size: 26rpx; font-weight: 600; }
+.probe-res.ok .pr-t { color: #55744A; }
+.probe-res.bad .pr-t { color: #B0432F; }
+.pr-d { font-size: 20rpx; color: #A99B8C; margin-top: 6rpx; word-break: break-all; }
+.note { font-size: 21rpx; color: #BDB0A2; margin-top: 18rpx; line-height: 1.6; }
+
+/* ---------- 其他 ---------- */
+.row {
+  display: flex; align-items: center; padding: 26rpx 0;
+  border-bottom: 1rpx solid #F7EFE4;
+}
+.row:last-child { border-bottom: none; }
+.col-t { flex: 1; display: flex; flex-direction: column; }
+.l-t { font-size: 28rpx; color: #3B322B; }
+.l-s { display: block; font-size: 21rpx; color: #BDB0A2; margin-top: 2rpx; }
+.arrow { margin-left: 10rpx; color: #C9BCAE; }
+
+.foot {
+  text-align: center; font-size: 21rpx; color: #C9BCAE;
+  line-height: 1.7; padding: 44rpx 30rpx 0;
+}

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  浏览足迹（W6-2）。表无 (user_id, product_id) 唯一键，去重靠服务层事务内 upsert；
+  所有写语句都带 user_id，只能作用于本人数据。
+-->
+<mapper namespace="com.zhichi.zhichibackend.module.history.mapper.HistoryMapper">
+
+    <select id="selectLatestId" resultType="long">
+        SELECT id
+        FROM user_browse_history
+        WHERE user_id = #{userId}
+          AND product_id = #{productId}
+        ORDER BY viewed_at DESC, id DESC
+        LIMIT 1
+    </select>
+
+    <update id="touch">
+        UPDATE user_browse_history
+        SET viewed_at = CURRENT_TIMESTAMP(3)
+        WHERE id = #{id}
+          AND user_id = #{userId}
+    </update>
+
+    <insert id="insert">
+        INSERT INTO user_browse_history (user_id, product_id, viewed_at)
+        VALUES (#{userId}, #{productId}, CURRENT_TIMESTAMP(3))
+    </insert>
+
+    <delete id="deleteOwned">
+        DELETE FROM user_browse_history
+        WHERE id = #{id}
+          AND user_id = #{userId}
+    </delete>
+
+    <delete id="deleteAll">
+        DELETE FROM user_browse_history
+        WHERE user_id = #{userId}
+    </delete>
+
+    <!-- 裁剪：删除最早的 limit 条（limit 由服务层算成 count - 上限） -->
+    <delete id="deleteOldest">
+        DELETE FROM user_browse_history
+        WHERE user_id = #{userId}
+        ORDER BY viewed_at ASC, id ASC
+        LIMIT #{limit}
+    </delete>
+
+    <select id="countByUser" resultType="int">
+        SELECT COUNT(*) FROM user_browse_history WHERE user_id = #{userId}
+    </select>
+
+    <select id="selectHistoryEnabled" resultType="java.lang.Integer">
+        SELECT history_enabled FROM user_privacy_setting WHERE user_id = #{userId}
+    </select>
+
+    <select id="selectProduct"
+            resultType="com.zhichi.zhichibackend.module.history.mapper.HistoryMapper$ProductRef">
+        SELECT id, status, deleted_at AS deletedAt
+        FROM product
+        WHERE id = #{id}
+    </select>
+
+    <!--
+      本人足迹列表。
+      封面取法与作品列表一致（cover 优先、其次 gallery，再按 sort_no），
+      两处各写一份的话迟早不一致，因此这里与 ProductQueryMapper 保持同一条排序规则。
+      软删作品（p.deleted_at 非空）不出现在足迹里。
+    -->
+    <select id="selectByUser"
+            resultType="com.zhichi.zhichibackend.module.history.mapper.HistoryMapper$HistoryRow">
+        SELECT h.id,
+               p.id            AS productId,
+               p.title,
+               p.price,
+               s.name          AS shopName,
+               p.theme_color_from AS hueFrom,
+               p.theme_color_to   AS hueTo,
+               h.viewed_at     AS viewedAt,
+               IFNULL((SELECT pm.object_key FROM product_media pm
+                        WHERE pm.product_id = p.id AND pm.media_type = 'image'
+                        ORDER BY FIELD(pm.media_role, 'cover', 'gallery'), pm.sort_no, pm.id
+                        LIMIT 1), '') AS cover
+        FROM user_browse_history h
+        JOIN product p ON p.id = h.product_id AND p.deleted_at IS NULL
+        JOIN shop s ON s.id = p.shop_id
+        WHERE h.user_id = #{userId}
+        ORDER BY h.viewed_at DESC, h.id DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

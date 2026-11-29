@@ -1,0 +1,53 @@
+{
+  "name": "zhichi-admin-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "执瓷 PC 管理后台（W0 工程骨架）",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22.0.0 <23",
+    "pnpm": ">=10.0.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "vue-tsc --noEmit",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "axios": "1.21.1",
+    "element-plus": "2.14.8",
+    "pinia": "3.0.4",
+    "vue": "3.5.45",
+    "vue-router": "4.6.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@rollup/rollup-win32-x64-msvc": "^4.68.9",
+    "@types/node": "22.19.1",
+    "@vitejs/plugin-vue": "6.0.11",
+    "@vue/test-utils": "2.5.1",
+    "eslint": "9.39.5",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-vue": "10.12.1",
+    "jsdom": "31.0.1",
+    "prettier": "3.10.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.72.2",
+    "vite": "7.3.8",
+    "vitest": "3.2.7",
+    "vue-tsc": "3.3.14"
+  }
+}

@@ -1,0 +1,142 @@
+/* app.wxss — 执瓷全局设计系统
+   设计语言：温暖陶土色系 / 现代手作市集 / 简洁优雅
+   本轮参考 Etsy 风格：更大圆角、柔和阴影、去边框卡片、图片叠加价格签
+   ─────────────────────────────────────────
+   色彩约定：
+   背景      #F9F7F4   卡片      #FFFFFF
+   主文字    #2C2521   次要文字  #8E8379
+   陶土强调  #B06550   深陶      #8C4A38
+   浅陶      #C87B5A   分割线    #EDE8E2
+   暖沙      #F6EEE2   乳白      #FFFCF7
+   */
+page {
+  background-color: #F9F7F4;
+  color: #2C2521;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC',
+    'Helvetica Neue', 'Microsoft YaHei', sans-serif;
+  font-size: 28rpx;
+  line-height: 1.55;
+}
+
+/* 通用容器与圆角卡片（去边框、大圆角、弥散阴影） */
+.card {
+  background-color: #FFFFFF;
+  border-radius: 32rpx;
+  box-shadow: 0 8rpx 32rpx rgba(44, 37, 33, 0.06);
+}
+
+/* 顶部安全区（各 Tab 页最上方，与微信右上角胶囊按钮「转发 / 关闭」同栏）
+   ── 页面不显示「首页 / 市集 / 购物车 / 我的」等板块名称，改为纯留白占位。
+   ── 安全区由页面 JS 通过 wx.getMenuButtonBoundingClientRect() 计算，
+      以 style 内联注入 --nav-top（= 胶囊 top）与 --nav-h（= 胶囊 height）。
+   ── padding-bottom = 胶囊底边到首个内容（搜索栏等）的呼吸间距，统一在此处
+      预留，各 Tab 页首元素不再自带顶部外边距，保证四页间距一致。
+      该 4 个 Tab 页必须配 navigationStyle: "custom"，否则原生导航栏会与
+      本安全区叠加，导致顶部出现双倍留白。 */
+.nav-safe {
+  height: var(--nav-h, 88rpx);
+  margin-top: var(--nav-top, 0px);
+  padding-bottom: 48rpx;
+  box-sizing: content-box;
+}
+
+/* 板块名称栏（保留：供无胶囊场景 / 需要标题的页面使用）
+   布局：与胶囊按钮同一栏，整行垂直居中、文字水平居中 */
+.page-title-bar {
+  display: flex; align-items: center; justify-content: center;
+  height: var(--nav-h, 88rpx);
+  margin-top: var(--nav-top, 0px);
+  padding-right: var(--nav-right, 0px);
+  box-sizing: content-box;
+}
+.page-title {
+  font-family: "Kaiti SC", KaiTi, STKaiti, serif;
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #2C2521;
+  letter-spacing: 2rpx;
+  line-height: 1;
+  padding: 0;
+}
+
+/* 主按钮（深色陶土胶囊） */
+.btn-primary {
+  background: linear-gradient(135deg, #B06550 0%, #8C4A38 100%);
+  color: #FFFFFF;
+  border-radius: 999rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  border: none;
+  box-shadow: 0 8rpx 24rpx rgba(140, 74, 56, 0.24);
+}
+.btn-primary::after { border: none; }
+
+.btn-primary.btn-disabled {
+  background: #D8C8B8;
+  box-shadow: none;
+  color: #FFFFFF;
+}
+
+/* 次按钮（浅底描边） */
+.btn-outline {
+  background: #FFFFFF;
+  color: #2C2521;
+  border: 2rpx solid #E8E0D8;
+  border-radius: 999rpx;
+  font-size: 28rpx;
+  font-weight: 500;
+}
+.btn-outline::after { border: none; }
+
+/* 文本按钮 */
+.btn-text {
+  background: transparent;
+  color: #8E8379;
+  font-size: 26rpx;
+}
+.btn-text::after { border: none; }
+
+/* 认证分级标签 */
+.tag-level {
+  display: inline-flex;
+  align-items: center;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  font-size: 20rpx;
+  line-height: 1.5;
+  font-weight: 600;
+}
+.tag-level.cert { background: #EAF1E8; color: #6E8B5E; }
+.tag-level.premium { background: #E7EEF5; color: #4E7499; }
+.tag-level.master { background: #F6E8C8; color: #A67B22; }
+
+/* 价格 */
+.price {
+  color: #B06550;
+  font-weight: 700;
+}
+
+/* 通用标题 */
+.section-title {
+  font-size: 36rpx;
+  font-weight: 800;
+  color: #2C2521;
+  letter-spacing: -0.5rpx;
+}
+.section-sub {
+  display: block;
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: #8E8379;
+}
+.section-more {
+  font-size: 26rpx;
+  color: #B06550;
+  font-weight: 600;
+}
+
+.flex { display: flex; }
+.flex-col { display: flex; flex-direction: column; }
+.center { display: flex; align-items: center; justify-content: center; }
+.between { display: flex; align-items: center; justify-content: space-between; }
+.grow { flex: 1; }

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.auth.mapper.UserNoSeqMapper">
+
+    <!-- 只插时间戳，靠 AUTO_INCREMENT 产生序列值；AUTO_INCREMENT 起始 100001（V2 迁移建表时指定） -->
+    <insert id="insertEmpty">
+        INSERT INTO user_no_seq (created_at) VALUES (CURRENT_TIMESTAMP(3))
+    </insert>
+
+    <!-- 必须与上一条在同一连接内执行 -->
+    <select id="lastInsertId" resultType="long">
+        SELECT LAST_INSERT_ID()
+    </select>
+
+</mapper>

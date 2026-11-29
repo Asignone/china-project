@@ -1,0 +1,118 @@
+<!-- pages/login/login.wxml — 注册 / 登录 -->
+<view class="page">
+
+  <!-- 品牌头 -->
+  <view class="brand">
+    <view class="logo">执</view>
+    <view class="brand-t">执瓷</view>
+    <view class="brand-s">景德镇手作陶瓷 · 器由匠造</view>
+  </view>
+
+  <!-- 方式切换 -->
+  <view class="switch">
+    <view class="sw-item {{mode === 'wechat' ? 'on' : ''}}" data-mode="wechat" bindtap="switchMode">微信登录</view>
+    <view class="sw-item {{mode === 'phone' ? 'on' : ''}}" data-mode="phone" bindtap="switchMode">手机号登录</view>
+    <view class="sw-bar {{mode === 'phone' ? 'right' : ''}}"></view>
+  </view>
+
+  <!-- ============ 微信 ============ -->
+  <block wx:if="{{mode === 'wechat'}}">
+    <view class="panel">
+      <view class="tips">
+        <text class="tips-t">一键注册 / 登录</text>
+        <text class="tips-s">使用微信身份快速创建执瓷账号，无需填写手机号；可在账号内后续绑定</text>
+      </view>
+
+      <view class="wx-benefit">
+        <view class="bn"><text class="bn-i">🎟</text><text class="bn-t">新人券自动到账</text></view>
+        <view class="bn"><text class="bn-i">📦</text><text class="bn-t">订单物流同步</text></view>
+        <view class="bn"><text class="bn-i">❤️</text><text class="bn-t">收藏足迹云端留存</text></view>
+      </view>
+
+      <button class="btn-wx" bindtap="onWxLogin" loading="{{loading}}">
+        <text class="wx-i">✆</text>微信一键注册 / 登录
+      </button>
+
+      <button class="btn-wx-phone {{loading ? 'is-loading' : ''}}" open-type="getPhoneNumber"
+              bindgetphonenumber="onWxPhone" loading="{{loading}}" disabled="{{loading}}">
+        {{loading ? '正在登录…' : '使用微信绑定手机号快捷登录'}}
+      </button>
+
+      <view class="or">
+        <view class="or-line"></view>
+        <text class="or-t">或</text>
+        <view class="or-line"></view>
+      </view>
+
+      <view class="to-phone" bindtap="switchMode" data-mode="phone">改用手机号注册 / 登录 ›</view>
+    </view>
+  </block>
+
+  <!-- ============ 手机号 ============ -->
+  <block wx:else>
+    <view class="panel">
+      <view class="field">
+        <text class="f-label">手机号</text>
+        <view class="f-row">
+          <text class="f-pre">+86</text>
+          <input class="f-input" type="number" maxlength="11" value="{{phone}}"
+                 placeholder="请输入 11 位手机号" placeholder-class="f-ph" bindinput="onPhone" />
+        </view>
+      </view>
+
+      <view class="field">
+        <text class="f-label">验证码</text>
+        <view class="f-row">
+          <input class="f-input code" type="number" maxlength="6" value="{{code}}"
+                 placeholder="6 位验证码" placeholder-class="f-ph" bindinput="onCode" />
+          <view class="f-send {{canSend && !counting ? 'on' : ''}}" bindtap="sendCode">
+            {{counting ? countdown + 's 后重发' : '获取验证码'}}
+          </view>
+        </view>
+      </view>
+
+      <!-- 演示环境：验证码回显 -->
+      <view class="dev-code" wx:if="{{devCode}}">
+        <text class="dc-t">演示验证码：</text>
+        <text class="dc-v">{{devCode}}</text>
+        <text class="dc-fill" bindtap="fillCode">一键填入</text>
+      </view>
+
+      <view class="hint">未注册的手机号将自动创建账号</view>
+
+      <button class="btn-primary big" bindtap="onPhoneLogin" loading="{{loading}}">
+        注册 / 登录
+      </button>
+
+      <view class="or">
+        <view class="or-line"></view>
+        <text class="or-t">或</text>
+        <view class="or-line"></view>
+      </view>
+
+      <view class="to-phone" bindtap="switchMode" data-mode="wechat">改用微信一键注册 / 登录 ›</view>
+    </view>
+  </block>
+
+  <!-- 错误提示 -->
+  <view class="err" wx:if="{{errMsg}}">{{errMsg}}</view>
+
+  <!-- 协议 -->
+  <view class="agree" bindtap="toggleAgree">
+    <view class="cb {{agree ? 'on' : ''}}">
+      <text wx:if="{{agree}}" class="cb-tick">✓</text>
+    </view>
+    <view class="ag-t">
+      我已阅读并同意
+      <text class="ag-link" catchtap="showAgreement">《用户协议》</text>
+      与
+      <text class="ag-link" catchtap="showAgreement">《隐私政策》</text>
+    </view>
+  </view>
+
+  <view class="skip" bindtap="skip">暂不登录，先逛逛 ›</view>
+
+  <view class="foot">— 执瓷 · 顾客 / 商家 / 平台 三方模式 —</view>
+
+  <!-- 管理员二次验证统一在「我的」页管理员视图完成（短信码 + 服务端裁定），登录页不再收集口令 -->
+</view>

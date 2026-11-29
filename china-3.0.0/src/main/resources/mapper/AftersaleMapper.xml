@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  售后域（W6-6，不含退款执行）。
+  资金边界：不写 refund_transaction / refunded_amount / orders.refunding —— 退款按 D-07/D-08/P-06 硬阻塞。
+  状态流转只允许非退款边（pending→agreed / pending→rejected / agreed→rejected），
+  由 updateStatus 的 CASE 白名单在 SQL 层兜底（即便服务层漏判，SQL 也不会把状态写进退款节点）。
+-->
+<mapper namespace="com.zhichi.zhichibackend.module.aftersale.mapper.AftersaleMapper">
+
+    <select id="selectOrderForAftersale"
+            resultType="com.zhichi.zhichibackend.module.aftersale.mapper.AftersaleMapper$OrderRow">
+        SELECT id, order_no AS orderNo, status, buyer_user_id AS buyerUserId,
+               paid_amount AS paidAmount, refunded_amount AS refundedAmount,
+               payable_amount AS payableAmount
+        FROM orders
+        WHERE order_no = #{orderNo}
+    </select>
+
+    <select id="selectOrderItems"
+            resultType="com.zhichi.zhichibackend.module.aftersale.mapper.AftersaleMapper$ItemRow">
+        SELECT oi.id, oi.shop_order_id AS shopOrderId, oi.product_id AS productId,
+               so.shop_id AS shopId, oi.title_snapshot AS title,
+               oi.unit_price AS unitPrice, oi.quantity AS quantity, oi.line_amount AS lineAmount
+        FROM order_item oi
+        JOIN shop_orders so ON so.id = oi.shop_order_id
+        WHERE so.order_id = #{orderId}
+    </select>
+
+    <!-- 未结案：pending/agreed/inspecting/refunding 都算（rejected/done/closed 之外都算未结案） -->
+    <select id="countOpenAftersaleByItem" resultType="int">
+        SELECT COUNT(*)
+        FROM aftersale_item ai
+        JOIN aftersale_request ar ON ar.id = ai.aftersale_id
+        WHERE ai.order_item_id = #{orderItemId}
+          AND ar.status NOT IN ('rejected', 'done', 'closed')
+    </select>
+
+    <insert id="insertAftersale" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO aftersale_request (aftersale_no, order_id, shop_order_id, applicant_user_id,
+                                       type, reason_code, description, requested_amount, status)
+        VALUES (#{aftersaleNo}, #{orderId}, #{shopOrderId}, #{applicantUserId},
+                #{type}, #{reasonCode}, #{description}, #{requestedAmount}, #{status})
+    </insert>
+
+    <insert id="insertAftersaleItem" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO aftersale_item (aftersale_id, order_item_id, quantity, requested_amount)
+        VALUES (#{aftersaleId}, #{orderItemId}, #{quantity}, #{requestedAmount})
+    </insert>
+
+    <insert id="insertAftersaleEvidence">
+        INSERT INTO aftersale_evidence (aftersale_id, submitter_user_id, object_key, media_type, note)
+        VALUES (#{aftersaleId}, #{submitterUserId}, #{objectKey}, #{mediaType}, #{note})
+    </insert>
+
+    <select id="selectByNo"
+            resultType="com.zhichi.zhichibackend.module.aftersale.mapper.AftersaleMapper$RequestRow">
+        SELECT ar.id, ar.aftersale_no AS aftersaleNo, ar.order_id AS orderId,
+               ar.shop_order_id AS shopOrderId, so.shop_id AS shopId,
+               ar.applicant_user_id AS applicantUserId,
+               ar.type, ar.reason_code AS reasonCode, ar.description,
+               ar.requested_amount AS requestedAmount, ar.approved_amount AS approvedAmount,
+               ar.status, ar.created_at AS createdAt, ar.resolved_at AS resolvedAt,
+               o.order_no AS orderNo, s.name AS shopName, u.nickname AS buyerNickname
+        FROM aftersale_request ar
+        JOIN orders o ON o.id = ar.order_id
+        JOIN shop_orders so ON so.id = ar.shop_order_id
+        JOIN shop s ON s.id = so.shop_id
+        LEFT JOIN user_account u ON u.id = ar.applicant_user_id AND u.deleted_at IS NULL
+        WHERE ar.aftersale_no = #{no}
+    </select>
+
+    <select id="selectByNoForUpdate"
+            resultType="com.zhichi.zhichibackend.module.aftersale.mapper.AftersaleMapper$RequestRow">
+        SELECT ar.id, ar.aftersale_no AS aftersaleNo, ar.order_id AS orderId,
+               ar.shop_order_id AS shopOrderId, so.shop_id AS shopId,
+               ar.applicant_user_id AS applicantUserId,
+               ar.type, ar.reason_code AS reasonCode, ar.description,
+               ar.requested_amount AS requestedAmount, ar.approved_amount AS approvedAmount,
+               ar.status, ar.created_at AS createdAt, ar.resolved_at AS resolvedAt
+        FROM aftersale_request ar
+        JOIN shop_orders so ON so.id = ar.shop_order_id
+        WHERE ar.aftersale_no = #{no}
+        FOR UPDATE
+    </select>
+
+    <select id="selectByBuyer"
+            resultType="com.zhichi.zhichibackend.module.aftersale.mapper.AftersaleMapper$RequestRow">
+        SELECT ar.id, ar.aftersale_no AS aftersaleNo, ar.order_id AS orderId,
+               ar.shop_order_id AS shopOrderId, ar.applicant_user_id AS applicantUserId,
+               ar.type, ar.reason_code AS reasonCode, ar.description,
+               ar.requested_amount AS requestedAmount, ar.approved_amount AS approvedAmount,
+               ar.status, ar.created_at AS createdAt, ar.resolved_at AS resolvedAt,
+               o.order_no AS orderNo, s.name AS shopName
+        FROM aftersale_request ar
+        JOIN orders o ON o.id = ar.order_id
+        JOIN shop_orders so ON so.id = ar.shop_order_id
+        JOIN shop s ON s.id = so.shop_id
+        WHERE ar.applicant_user_id = #{buyerId}
+        ORDER BY ar.created_at DESC, ar.id DESC
+    </select>
+
+    <select id="selectByShop"
+            resultType="com.zhichi.zhichibackend.module.aftersale.mapper.AftersaleMapper$RequestRow">
+        SELECT ar.id, ar.aftersale_no AS aftersaleNo, ar.order_id AS orderId,
+               ar.shop_order_id AS shopOrderId, so.shop_id AS shopId,
+               ar.applicant_user_id AS applicantUserId,
+               ar.type, ar.reason_code AS reasonCode, ar.description,
+               ar.requested_amount AS requestedAmount, ar.approved_amount AS approvedAmount,
+               ar.status, ar.created_at AS createdAt, ar.resolved_at AS resolvedAt,
+               o.order_no AS orderNo, s.name AS shopName, u.nickname AS buyerNickname
+        FROM aftersale_request ar
+        JOIN orders o ON o.id = ar.order_id
+        JOIN shop_orders so ON so.id = ar.shop_order_id
+        JOIN shop s ON s.id = so.shop_id
+        LEFT JOIN user_account u ON u.id = ar.applicant_user_id AND u.deleted_at IS NULL
+        WHERE so.shop_id IN
+        <foreach collection="shopIds" item="sid" open="(" separator="," close=")">#{sid}</foreach>
+        ORDER BY ar.created_at DESC, ar.id DESC
+    </select>
+
+    <select id="selectAll"
+            resultType="com.zhichi.zhichibackend.module.aftersale.mapper.AftersaleMapper$RequestRow">
+        SELECT ar.id, ar.aftersale_no AS aftersaleNo, ar.order_id AS orderId,
+               ar.shop_order_id AS shopOrderId, so.shop_id AS shopId,
+               ar.applicant_user_id AS applicantUserId,
+               ar.type, ar.reason_code AS reasonCode, ar.description,
+               ar.requested_amount AS requestedAmount, ar.approved_amount AS approvedAmount,
+               ar.status, ar.created_at AS createdAt, ar.resolved_at AS resolvedAt,
+               o.order_no AS orderNo, s.name AS shopName, u.nickname AS buyerNickname
+        FROM aftersale_request ar
+        JOIN orders o ON o.id = ar.order_id
+        JOIN shop_orders so ON so.id = ar.shop_order_id
+        JOIN shop s ON s.id = so.shop_id
+        LEFT JOIN user_account u ON u.id = ar.applicant_user_id AND u.deleted_at IS NULL
+        ORDER BY ar.created_at DESC, ar.id DESC
+    </select>
+
+    <select id="selectItems"
+            resultType="com.zhichi.zhichibackend.module.aftersale.mapper.AftersaleMapper$ItemLineRow">
+        SELECT id, aftersale_id AS aftersaleId, order_item_id AS orderItemId,
+               quantity, requested_amount AS requestedAmount
+        FROM aftersale_item
+        WHERE aftersale_id = #{aftersaleId}
+    </select>
+
+    <select id="selectEvidence"
+            resultType="com.zhichi.zhichibackend.module.aftersale.mapper.AftersaleMapper$EvidenceRow">
+        SELECT id, aftersale_id AS aftersaleId, submitter_user_id AS submitterUserId,
+               object_key AS objectKey, media_type AS mediaType, note, created_at AS createdAt
+        FROM aftersale_evidence
+        WHERE aftersale_id = #{aftersaleId}
+        ORDER BY id
+    </select>
+
+    <select id="selectStatusLogs"
+            resultType="com.zhichi.zhichibackend.module.aftersale.mapper.AftersaleMapper$StatusLogRow">
+        SELECT id, aftersale_id AS aftersaleId, actor_user_id AS actorUserId,
+               from_status AS fromStatus, to_status AS toStatus, note, created_at AS createdAt
+        FROM aftersale_status_log
+        WHERE aftersale_id = #{aftersaleId}
+        ORDER BY id
+    </select>
+
+    <!--
+      状态流转白名单：只允许 pending→agreed / pending→rejected / agreed→rejected。
+      即便服务层漏判，SQL 的 CASE 也只会命中这三条边（否则 0 行）。
+      资金节点（refunding/done/inspecting）不在此白名单，无法通过本方法写入。
+    -->
+    <update id="updateStatus">
+        UPDATE aftersale_request
+        SET status = CASE
+                WHEN status = 'pending' AND #{toStatus} IN ('agreed', 'rejected') THEN #{toStatus}
+                WHEN status = 'agreed' AND #{toStatus} = 'rejected' THEN 'rejected'
+                ELSE status
+            END,
+            approved_amount = CASE WHEN #{toStatus} = 'agreed' THEN #{approvedAmount} ELSE approved_amount END,
+            resolved_at = CASE WHEN #{toStatus} = 'rejected' THEN #{resolvedAt} ELSE resolved_at END
+        WHERE id = #{id}
+          AND status = #{fromStatus}
+    </update>
+
+    <insert id="insertStatusLog" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO aftersale_status_log (aftersale_id, actor_user_id, from_status, to_status, note)
+        VALUES (#{aftersaleId}, #{actorUserId}, #{fromStatus}, #{toStatus}, #{note})
+    </insert>
+
+</mapper>

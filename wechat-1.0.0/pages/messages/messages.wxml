@@ -1,0 +1,70 @@
+<!-- pages/messages/messages.wxml -->
+<view class="page">
+
+  <!-- ============ 会话模式 ============ -->
+  <block wx:if="{{cur}}">
+    <view class="chat-head card">
+      <view class="ch-back" bindtap="backList">‹</view>
+      <view class="ch-av">{{cur.avatar}}</view>
+      <view class="ch-info">
+        <view class="ch-name">{{cur.name}}</view>
+        <view class="ch-sub" wx:if="{{cur.orderNo}}" data-no="{{cur.orderNo}}" bindtap="goOrder">
+          关联订单 {{cur.orderNo}} ›
+        </view>
+        <view class="ch-sub" wx:else>在线沟通</view>
+      </view>
+    </view>
+
+    <scroll-view class="chat-body" scroll-y scroll-into-view="{{scrollTo}}" enhanced show-scrollbar="{{false}}">
+      <view class="msg {{item.from === 'me' ? 'me' : (item.from === 'system' ? 'sys' : 'them')}}"
+            wx:for="{{cur.msgs}}" wx:key="index">
+        <block wx:if="{{item.from === 'system'}}">
+          <view class="sys-text">{{item.text}}</view>
+        </block>
+        <block wx:else>
+          <view class="m-bubble">{{item.text}}</view>
+        </block>
+        <view class="m-at">{{item.at}}</view>
+      </view>
+      <view id="msg-end" class="msg-end"></view>
+    </scroll-view>
+
+    <view class="chat-bar">
+      <input class="cb-input" placeholder="输入消息…" value="{{input}}" bindinput="onInput"
+             confirm-type="send" bindconfirm="send" />
+      <view class="cb-send" bindtap="send">发送</view>
+    </view>
+  </block>
+
+  <!-- ============ 列表模式 ============ -->
+  <block wx:else>
+    <view class="head">
+      <view class="head-t">消息</view>
+      <view class="head-s" wx:if="{{unread}}">{{unread}} 条未读</view>
+    </view>
+
+    <view class="tabs">
+      <view class="tab {{tab === item.k ? 'on' : ''}}" wx:for="{{tabs}}" wx:key="k"
+            data-k="{{item.k}}" bindtap="switchTab">{{item.n}}</view>
+    </view>
+
+    <view class="empty" wx:if="{{threads.length === 0}}">
+      <view class="empty-circle">💬</view>
+      <text class="empty-t">暂无消息</text>
+    </view>
+
+    <view class="threads">
+      <view class="thread card" wx:for="{{threads}}" wx:key="id" data-id="{{item.id}}" bindtap="openThread">
+        <view class="th-av {{item.type}}">{{item.avatar}}</view>
+        <view class="th-info">
+          <view class="th-line1">
+            <text class="th-name">{{item.name}}</text>
+            <text class="th-time">{{item.time}}</text>
+          </view>
+          <view class="th-last">{{item.last}}</view>
+        </view>
+        <view class="th-dot" wx:if="{{item.unread}}">{{item.unread}}</view>
+      </view>
+    </view>
+  </block>
+</view>

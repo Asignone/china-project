@@ -1,0 +1,74 @@
+<!-- pages/address/address.wxml -->
+<view class="page">
+
+  <!-- ============ 编辑表单 ============ -->
+  <block wx:if="{{editing}}">
+    <view class="panel card">
+      <view class="ph between">
+        <text class="ph-t">{{editId ? '编辑地址' : '新增地址'}}</text>
+        <text class="ph-more" bindtap="cancel">取消</text>
+      </view>
+      <view class="field">
+        <text class="f-k">收货人</text>
+        <input class="f-in" placeholder="请输入姓名" value="{{form.name}}" bindinput="onName" maxlength="12" />
+      </view>
+      <view class="field">
+        <text class="f-k">手机号</text>
+        <input class="f-in" type="number" placeholder="请输入手机号" value="{{form.phone}}" bindinput="onPhone" maxlength="11" />
+      </view>
+      <view class="field">
+        <text class="f-k">所在地区</text>
+        <picker mode="region" value="{{form.region}}" bindchange="onRegion">
+          <view class="f-picker {{form.regionText ? '' : 'ph'}}">
+            {{form.regionText || '请选择省 / 市 / 区'}}
+            <text class="fp-arrow">›</text>
+          </view>
+        </picker>
+      </view>
+      <view class="field">
+        <text class="f-k">详细地址</text>
+        <textarea class="f-ta" placeholder="街道、门牌号、楼层等" value="{{form.detail}}"
+                  bindinput="onDetail" maxlength="80" auto-height />
+      </view>
+      <view class="default-row">
+        <text class="dr-t">设为默认地址</text>
+        <switch checked="{{form.isDefault}}" color="#B06550" bindchange="toggleDefault" />
+      </view>
+    </view>
+
+    <view class="save-bar">
+      <button class="btn-primary save-btn" bindtap="save">保存地址</button>
+    </view>
+  </block>
+
+  <!-- ============ 列表 ============ -->
+  <block wx:else>
+    <view class="empty" wx:if="{{list.length === 0}}">
+      <view class="empty-circle">📍</view>
+      <text class="empty-t">还没有收货地址</text>
+      <text class="empty-s">添加地址后，下单时可快速选择</text>
+    </view>
+
+    <view class="list">
+      <view class="item card" wx:for="{{list}}" wx:key="id">
+        <view class="it-main">
+          <view class="it-line1">
+            <text class="it-name">{{item.name}}</text>
+            <text class="it-phone">{{item.phone}}</text>
+            <text class="it-def" wx:if="{{item.isDefault}}">默认</text>
+          </view>
+          <view class="it-line2">{{item.line}}</view>
+        </view>
+        <view class="it-acts">
+          <text class="ia" data-id="{{item.id}}" bindtap="edit">编辑</text>
+          <text class="ia del" data-id="{{item.id}}" bindtap="remove">删除</text>
+          <text class="ia" wx:if="{{!item.isDefault}}" data-id="{{item.id}}" bindtap="setDefault">设为默认</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="add-bar">
+      <button class="btn-primary add-btn" bindtap="addNew">＋ 新增收货地址</button>
+    </view>
+  </block>
+</view>

@@ -1,0 +1,91 @@
+<!-- pages/index/index.wxml -->
+<view class="page">
+
+  <!-- 顶部安全区：胶囊同栏，不放标题；搜索栏直接置顶 -->
+  <view class="nav-safe" style="{{navStyle}}"></view>
+
+  <!-- 顶部搜索栏 + 头像 -->
+  <view class="topbar">
+    <view class="search">
+      <text class="s-icon">⌕</text>
+      <!--
+        必须用真实 <input>：此前这里是 <text class="s-ph"> 假搜索框（bindtap 跳市集），
+        用户点上去键盘不会弹出，表现为"搜索无法输入文字"。
+        业务规则不变：关键词仍由市集页执行查询，这里只负责把词传过去。
+      -->
+      <input
+        class="s-input"
+        placeholder="搜索 盖碗 · 茶壶 · 瓷板画 · 店铺"
+        value="{{searchDraft}}"
+        bindinput="onSearchInput"
+        bindconfirm="onSearchConfirm"
+        confirm-type="search"
+      />
+    </view>
+    <view class="avatar" bindtap="goProfile">
+      <image wx:if="{{user.avatarUrl}}" class="av-img" src="{{user.avatarUrl}}" mode="aspectFill" />
+      <text wx:else class="av-t">{{user.avatarText || '瓷'}}</text>
+    </view>
+  </view>
+
+  <!-- 分屏 Hero 轮播 -->
+  <swiper class="hero" autoplay interval="4500" circular
+          indicator-dots indicator-active-color="#2C2521" indicator-color="rgba(44,37,33,.2)">
+    <swiper-item wx:for="{{heroCards}}" wx:key="id">
+      <view class="hero-card" bindtap="tapHero" data-index="{{index}}">
+        <view class="hero-left" style="background:{{item.bg}}">
+          <text class="hero-t">{{item.title}}</text>
+          <text class="hero-s">{{item.sub}}</text>
+          <view class="hero-btn">{{item.cta}}</view>
+        </view>
+        <image class="hero-img" src="{{item.img}}" mode="aspectFill" lazy-load="{{true}}" />
+      </view>
+    </swiper-item>
+  </swiper>
+
+  <!-- 匠人故事 -->
+  <view class="section-head">
+    <view>
+      <text class="section-title">匠人故事</text>
+      <text class="section-sub">探访执瓷匠人的日常与窑口</text>
+    </view>
+  </view>
+
+  <scroll-view class="story-row" scroll-x enhanced show-scrollbar="{{false}}">
+    <view class="story-card" wx:for="{{stories}}" wx:key="name" data-name="{{item.name}}" bindtap="tapStory">
+      <image class="story-img" src="{{item.cover}}" mode="aspectFill" lazy-load="{{true}}" />
+      <view class="story-mask"></view>
+      <view class="story-hd">
+        <view class="story-av">{{item.avatar}}</view>
+        <view class="story-meta">
+          <text class="story-name">{{item.name}}</text>
+          <text class="story-loc">{{item.shopName}} · {{item.city}}</text>
+        </view>
+      </view>
+      <view class="story-quote">“{{item.quote}}”</view>
+    </view>
+  </scroll-view>
+
+  <!-- 本期推荐 -->
+  <view class="section-head">
+    <view>
+      <text class="section-title">本期推荐</text>
+      <text class="section-sub">共 {{total}} 件 · 器由匠造 一手柴烧</text>
+    </view>
+    <text class="section-more" bindtap="goMarket">进入市集 ›</text>
+  </view>
+
+  <view class="grid">
+    <view class="cell" wx:for="{{list}}" wx:key="id">
+      <product-card item="{{item}}" bind:tap="tapWork" />
+    </view>
+  </view>
+
+  <!-- 空态 -->
+  <view class="empty" wx:if="{{list.length === 0}}">
+    <text class="empty-ico">🫙</text>
+    <text class="empty-t">该组合下暂无作品，试试其他场景</text>
+  </view>
+
+  <view class="foot">— 执瓷 · 景德镇陶瓷手作 —</view>
+</view>

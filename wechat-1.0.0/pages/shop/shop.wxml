@@ -1,0 +1,134 @@
+<!-- pages/shop/shop.wxml — 商家店铺页 -->
+<view class="page" wx:if="{{shop}}">
+
+  <!-- ============ 自定义导航：最顶端 分享 / 留言 / 收藏（已按要求取消店铺名） ============ -->
+  <view class="nav" style="padding-top:{{statusBarHeight}}px">
+    <view class="nav-bar">
+      <view class="nav-back" bindtap="goBack">‹</view>
+      <view class="nav-spacer"></view>
+      <view class="nav-acts">
+        <button class="nav-act" open-type="share" aria-label="分享店铺">↗</button>
+        <view class="nav-act" bindtap="goMessage">
+          💬<view wx:if="{{msgTotal}}" class="act-dot">{{msgTotal}}</view>
+        </view>
+        <view class="nav-act {{isFavShop ? 'on' : ''}}" bindtap="toggleShopFav">{{isFavShop ? '♥' : '♡'}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ============ 店铺头：封面 + 头像 + 等级 + 关注 ============ -->
+  <view class="shop-head card">
+    <view class="sh-cover" style="background:linear-gradient(135deg, {{shop.hue[0]}}, {{shop.hue[1]}})">
+      <image class="sh-cover-img" wx:if="{{shop.coverUrl}}" src="{{shop.coverUrl}}" mode="aspectFill" />
+    </view>
+    <view class="sh-main">
+      <view class="sh-av" style="background:linear-gradient(150deg, {{shop.hue[0]}}, {{shop.hue[1]}})">
+        <image class="sh-av-img" wx:if="{{shop.avatarUrl}}" src="{{shop.avatarUrl}}" mode="aspectFill" />
+        <text wx:else>{{shop.avatarText}}</text>
+      </view>
+      <view class="sh-info">
+        <view class="sh-name">{{shop.shopName}}</view>
+        <view class="sh-sub">{{shop.artisan}} · {{shop.city}}</view>
+        <view class="sh-tags">
+          <text class="sh-lvl {{shop.level}}">{{shop.levelText}}</text>
+          <text class="sh-tag">{{shop.years}}年手艺</text>
+          <text class="sh-tag">好评 {{shop.rate}}%</text>
+        </view>
+      </view>
+      <view class="sh-follow {{followed ? 'on' : ''}}" bindtap="toggleFollow">{{followed ? '已关注' : '+ 关注'}}</view>
+    </view>
+    <view class="sh-nums">
+      <view class="sh-num"><text class="n">{{works.length}}</text><text class="l">作品</text></view>
+      <view class="sh-num"><text class="n">{{fansText}}</text><text class="l">粉丝</text></view>
+      <view class="sh-num"><text class="n">{{shop.since}}</text><text class="l">入驻</text></view>
+    </view>
+    <view class="sh-cert">🛡 {{shop.cert}}</view>
+  </view>
+
+  <!-- ============ 店铺简介（文字 + 短视频） ============ -->
+  <view class="panel card">
+    <view class="ph">店铺简介</view>
+    <view class="intro">{{shop.intro}}</view>
+    <view class="intro-tags">
+      <text class="itag" wx:for="{{shop.tags}}" wx:key="*this">#{{item}}</text>
+    </view>
+
+    <!-- 店铺介绍图片（商家自主上传） -->
+    <view class="intro-imgs" wx:if="{{shop.introImgs.length}}">
+      <image class="ii" wx:for="{{shop.introImgs}}" wx:key="*this" src="{{item}}" mode="aspectFill"
+             data-src="{{item}}" bindtap="previewIntroImg" />
+    </view>
+
+    <view class="sv-wrap">
+      <block wx:if="{{shop.video.url}}">
+        <video id="shopVideo" class="sv" src="{{shop.video.url}}" poster="{{shop.video.poster}}"
+               controls="{{false}}" object-fit="cover" show-center-play-btn="{{false}}"
+               bindplay="onVideoPlay" bindpause="onVideoPause"></video>
+        <view class="sv-toggle" bindtap="toggleVideo">{{videoPlaying ? '❚❚' : '▶'}}</view>
+        <view class="sv-meta-cover">
+          <text class="sv-t">{{shop.video.title}}</text>
+        </view>
+      </block>
+      <block wx:else>
+        <view class="sv-poster" bindtap="toggleVideo"
+              style="background:linear-gradient(135deg, {{shop.hue[0]}}, {{shop.hue[1]}})">
+          <image class="sv-img" src="{{shop.video.poster}}" mode="aspectFill" />
+          <view class="sv-mask"></view>
+          <view class="sv-play">▶</view>
+          <view class="sv-meta">
+            <text class="sv-t">{{shop.video.title}}</text>
+            <text class="sv-d">{{shop.video.duration}}</text>
+          </view>
+        </view>
+      </block>
+    </view>
+    <view class="sv-hint">店铺短视频 · 由商家自主上传，展示创作现场</view>
+  </view>
+
+  <!-- ============ 产品搜索 ============ -->
+  <view class="sbar">
+    <view class="sbox">
+      <text class="s-ico">⌕</text>
+      <input class="s-in" placeholder="搜索本店作品 / 工艺 / 标签" value="{{keyword}}"
+             bindinput="onKeyword" confirm-type="search" />
+      <text wx:if="{{keyword}}" class="s-clear" bindtap="clearKeyword">×</text>
+    </view>
+  </view>
+
+  <!-- ============ 作品列表 ============ -->
+  <view class="w-head">
+    <text class="w-t">{{keyword ? '搜索结果' : '全部作品'}}</text>
+    <text class="w-c">{{works.length}} 件</text>
+  </view>
+  <view class="grid">
+    <view class="cell" wx:for="{{works}}" wx:key="id">
+      <product-card item="{{item}}" bind:tap="goDetail" />
+    </view>
+  </view>
+  <view class="empty" wx:if="{{works.length === 0}}">
+    <text class="empty-ico">🔍</text>
+    <text class="empty-t">没有匹配的作品，换个词试试</text>
+  </view>
+
+  <!-- ============ 留言板 ============ -->
+  <view class="panel card" id="msgBoard">
+    <view class="ph between">
+      <text class="ph-t">店铺留言（{{msgTotal}}）</text>
+      <text class="ph-more" bindtap="goMessage">写留言 ›</text>
+    </view>
+    <view class="msg-send">
+      <input class="msg-in" placeholder="给掌柜留言，可咨询定制与工期" value="{{msgInput}}"
+             bindinput="onMsgInput" confirm-type="send" bindconfirm="sendMsg" focus="{{msgFocus}}" />
+      <view class="msg-btn" bindtap="sendMsg">发送</view>
+    </view>
+    <view class="msg" wx:for="{{messages}}" wx:key="index">
+      <view class="msg-av {{item.mine ? 'mine' : ''}}">{{item.mine ? '我' : item.user[0]}}</view>
+      <view class="msg-body">
+        <view class="msg-user">{{item.user}}<text class="msg-at">{{item.at}}</text></view>
+        <view class="msg-text">{{item.text}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="foot">— 执瓷 · 店铺由商家自主经营 —</view>
+</view>

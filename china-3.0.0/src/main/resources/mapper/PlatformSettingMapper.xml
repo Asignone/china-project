@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.setting.mapper.PlatformSettingMapper">
+
+    <sql id="cols">
+        setting_key,
+        CAST(setting_value AS CHAR) AS value_json,
+        value_type,
+        group_code,
+        updated_by,
+        updated_at
+    </sql>
+
+    <select id="selectAll"
+            resultType="com.zhichi.zhichibackend.module.setting.mapper.PlatformSettingMapper$SettingRow">
+        SELECT <include refid="cols"/>
+        FROM platform_setting
+        ORDER BY group_code, setting_key
+    </select>
+
+    <select id="selectByKey"
+            resultType="com.zhichi.zhichibackend.module.setting.mapper.PlatformSettingMapper$SettingRow">
+        SELECT <include refid="cols"/>
+        FROM platform_setting
+        WHERE setting_key = #{settingKey}
+    </select>
+
+    <!--
+      只更新"值 + 类型 + 归属分组 + 最后修改人"；
+      setting_key 是主键，不允许通过这里改键名（改键名等于新增语义，必须代码评审）。
+    -->
+    <insert id="upsert">
+        INSERT INTO platform_setting
+            (setting_key, setting_value, value_type, group_code, updated_by, updated_at)
+        VALUES
+            (#{settingKey}, #{valueJson}, #{valueType}, #{groupCode}, #{updatedBy}, CURRENT_TIMESTAMP(3))
+        ON DUPLICATE KEY UPDATE
+            setting_value = VALUES(setting_value),
+            value_type    = VALUES(value_type),
+            group_code    = VALUES(group_code),
+            updated_by    = VALUES(updated_by),
+            updated_at    = CURRENT_TIMESTAMP(3)
+    </insert>
+
+    <insert id="insertAudit" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO platform_setting_audit
+            (setting_key, old_value, new_value, actor_user_id, created_at)
+        VALUES
+            (#{settingKey}, #{oldValue,jdbcType=VARCHAR}, #{newValue,jdbcType=VARCHAR}, #{actorUserId}, CURRENT_TIMESTAMP(3))
+    </insert>
+
+    <select id="selectAudit"
+            resultType="com.zhichi.zhichibackend.module.setting.mapper.PlatformSettingMapper$AuditRow">
+        SELECT id,
+               setting_key,
+               CAST(old_value AS CHAR) AS old_value,
+               CAST(new_value AS CHAR) AS new_value,
+               actor_user_id,
+               created_at
+        FROM platform_setting_audit
+        WHERE setting_key = #{settingKey}
+        ORDER BY id DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

@@ -1,0 +1,146 @@
+<!-- pages/admin-coupons/admin-coupons.wxml — 管理员·优惠券管理 -->
+<view class="page">
+
+  <!-- KPI 卡片 -->
+  <view class="kpi card">
+    <view class="kpi-head">
+      <text class="kpi-t">优惠券运营</text>
+      <text class="kpi-sub">平台发券·领取核销·减免统计</text>
+    </view>
+    <view class="kpi-grid">
+      <view class="kpi-i"><text class="kpi-n">{{metrics.tplTotal}}</text><text class="kpi-l">券模板</text></view>
+      <view class="kpi-i"><text class="kpi-n">{{metrics.enabledTpls}}</text><text class="kpi-l">上架中</text></view>
+      <view class="kpi-i"><text class="kpi-n">{{metrics.claimed}}</text><text class="kpi-l">累计领取</text></view>
+      <view class="kpi-i"><text class="kpi-n">{{metrics.used}}</text><text class="kpi-l">累计核销</text></view>
+    </view>
+    <view class="kpi-row">
+      <text class="kr-l">累计减免</text>
+      <text class="kr-v">¥{{metrics.totalDiscount}}</text>
+      <text class="kr-tip">（基于平均订单 250 元估算）</text>
+    </view>
+    <view class="kpi-actions">
+      <button class="btn-line" bindtap="exportBill">导出对账单</button>
+      <button class="btn-primary" bindtap="openNew">+ 新建优惠券</button>
+    </view>
+  </view>
+
+  <!-- 模板列表 -->
+  <view class="sec">
+    <view class="sec-head">券模板</view>
+    <block wx:for="{{list}}" wx:key="id">
+      <view class="tpl card">
+        <view class="tpl-top">
+          <view class="tpl-l">
+            <view class="tpl-face" style="background:{{item.type === 'discount' ? '#4E7499' : (item.type === 'free' ? '#7A8C5E' : '#B06550')}}">{{item._face}}</view>
+            <view class="tpl-info">
+              <view class="tpl-n">{{item.name}}</view>
+              <view class="tpl-sub">{{item._typeText}} · {{item._sceneText}}</view>
+            </view>
+          </view>
+          <view class="tpl-state {{item.enabled ? 'on' : 'off'}}" data-id="{{item.id}}" bindtap="toggle">
+            {{item.enabled ? '上架中' : '已下架'}}
+          </view>
+        </view>
+
+        <view class="tpl-stats">
+          <view class="stat"><text class="n">{{item.claimed || 0}}</text><text class="l">领取</text></view>
+          <view class="stat"><text class="n">{{item.used || 0}}</text><text class="l">核销</text></view>
+          <view class="stat"><text class="n">{{item._useRate}}%</text><text class="l">核销率</text></view>
+          <view class="stat"><text class="n">{{item.startAt}} ~ {{item.endAt}}</text><text class="l">有效期</text></view>
+        </view>
+
+        <view class="tpl-rule" wx:if="{{item.threshold}}">使用门槛：满 {{item.threshold}} 元可用</view>
+        <view class="tpl-rule" wx:else>无门槛</view>
+        <view class="tpl-rule" wx:if="{{item.perUser > 1}}">单人限领 {{item.perUser}} 张</view>
+
+        <view class="tpl-actions">
+          <button class="btn-ghost" data-id="{{item.id}}" bindtap="openEdit">编辑</button>
+          <button class="btn-danger" data-id="{{item.id}}" bindtap="remove">删除</button>
+        </view>
+      </view>
+    </block>
+
+    <view class="empty" wx:if="{{list.length === 0}}">
+      <view class="empty-ico">🎟</view>
+      <view class="empty-t">还没有券模板</view>
+      <view class="empty-s">点击右上角「+ 新建优惠券」开始发券</view>
+    </view>
+  </view>
+
+  <!-- ===== 编辑器（覆盖层） ===== -->
+  <view class="sheet-mask" wx:if="{{editor}}" bindtap="closeEditor"></view>
+  <view class="sheet {{editor ? 'show' : ''}}">
+    <view class="sh-head">
+      <text class="sh-t">{{form.id ? '编辑优惠券' : '新建优惠券'}}</text>
+      <text class="sh-close" bindtap="closeEditor">×</text>
+    </view>
+
+    <scroll-view scroll-y class="sh-body">
+      <view class="sh-group">
+        <text class="sg-l">券名称</text>
+        <input class="sg-i" placeholder="如：新人首单立减 30" value="{{form.name}}" bindinput="onName" />
+      </view>
+
+      <view class="sh-group">
+        <text class="sg-l">券类型</text>
+        <picker mode="selector" range="{{typeOpts}}" range-key="name"
+                value="{{typeOpts[typeOpts.length - 1].id === form.type ? 0 : (form.type === 'discount' ? 1 : 2)}}"
+                bindchange="onType">
+          <view class="sg-pick">{{form.type === 'full' ? '满减券' : form.type === 'discount' ? '折扣券' : '无门槛券'}} ›</view>
+        </picker>
+      </view>
+
+      <view class="sh-row">
+        <view class="sh-half">
+          <text class="sg-l">使用门槛 (元)</text>
+          <input class="sg-i" type="number" value="{{form.threshold}}" bindinput="onThreshold" placeholder="满减券必填" />
+        </view>
+        <view class="sh-half">
+          <text class="sg-l">{{form.type === 'discount' ? '折扣 (1-99)' : '减免面额 (元)'}}</text>
+          <input class="sg-i" type="number" value="{{form.amount}}" bindinput="onAmount" placeholder="{{form.type === 'discount' ? '如 90' : '如 30'}}" />
+        </view>
+      </view>
+
+      <view class="sh-row">
+        <view class="sh-half">
+          <text class="sg-l">发行总量</text>
+          <input class="sg-i" type="number" value="{{form.total}}" bindinput="onTotal" placeholder="0=不限" />
+        </view>
+        <view class="sh-half">
+          <text class="sg-l">单人限领</text>
+          <input class="sg-i" type="number" value="{{form.perUser}}" bindinput="onPerUser" placeholder="默认 1" />
+        </view>
+      </view>
+
+      <view class="sh-row">
+        <view class="sh-half">
+          <text class="sg-l">开始日期</text>
+          <input class="sg-i" value="{{form.startAt}}" bindinput="onStart" placeholder="2026-01-01" />
+        </view>
+        <view class="sh-half">
+          <text class="sg-l">结束日期</text>
+          <input class="sg-i" value="{{form.endAt}}" bindinput="onEnd" placeholder="2026-12-31" />
+        </view>
+      </view>
+
+      <view class="sh-group">
+        <text class="sg-l">适用范围（场景）</text>
+        <picker mode="selector" range="{{sceneOpts}}" range-key="name" bindchange="onScene">
+          <view class="sg-pick">{{form._sceneText}} ›</view>
+        </picker>
+      </view>
+
+      <view class="sh-group">
+        <text class="sg-l">备注（顾客可见）</text>
+        <textarea class="sg-ta" value="{{form.note}}" bindinput="onNote" placeholder="如：仅限景德镇茶器专场" />
+      </view>
+
+      <view class="sh-error" wx:if="{{editError}}">{{editError}}</view>
+    </scroll-view>
+
+    <view class="sh-foot">
+      <button class="btn-ghost" bindtap="closeEditor">取消</button>
+      <button class="btn-primary" bindtap="save">保存</button>
+    </view>
+  </view>
+</view>

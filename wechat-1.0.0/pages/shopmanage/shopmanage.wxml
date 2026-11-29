@@ -1,0 +1,143 @@
+<!-- pages/shopmanage/shopmanage.wxml — P1：真实店铺列表 + 当前店铺选择 -->
+<view class="page">
+
+  <!-- 未就绪状态：加载中 / 没有店铺 / 需要选择店铺 -->
+  <block wx:if="{{!shop}}">
+    <view class="card state-card" wx:if="{{loading}}">加载中…</view>
+
+    <view class="card state-card" wx:elif="{{needPick}}">
+      <text class="state-t">你有 {{shops.length}} 家店铺</text>
+      <text class="state-s">请选择本次要管理的店铺（不会自动替你选）</text>
+      <picker range="{{shopNames}}" bindchange="onPickShop">
+        <view class="pick-btn">选择店铺</view>
+      </picker>
+    </view>
+
+    <view class="card state-card" wx:else>
+      <text class="state-t">还没有店铺</text>
+      <text class="state-s">提交入驻申请，审核通过后即可在这里管理店铺</text>
+      <view class="pick-btn" bindtap="goApply">去申请开店</view>
+    </view>
+  </block>
+
+  <block wx:else>
+    <!-- 当前店铺（多店时必须可切换） -->
+    <view class="panel card">
+      <view class="ph between">
+        <text class="ph-t">当前店铺</text>
+        <text class="ph-note">{{shop.cert}}</text>
+      </view>
+      <picker wx:if="{{shops.length > 1}}" range="{{shopNames}}" value="{{shopIndex}}" bindchange="onPickShop">
+        <view class="cur-shop">
+          <text class="cs-name">{{shop.shopName}}</text>
+          <text class="cs-sid">{{shop.sid}}</text>
+          <text class="cs-switch">切换 ›</text>
+        </view>
+      </picker>
+      <view wx:else class="cur-shop">
+        <text class="cs-name">{{shop.shopName}}</text>
+        <text class="cs-sid">{{shop.sid}}</text>
+      </view>
+    </view>
+
+    <!-- 预览店铺 -->
+    <view class="preview-bar card" bindtap="goShop">
+      <text class="pb-t">预览店铺主页</text>
+      <text class="pb-a">去看看 ›</text>
+    </view>
+
+    <!-- 店铺形象 -->
+    <view class="panel card">
+      <view class="ph">店铺形象</view>
+
+      <view class="cover-box" bindtap="chooseCover">
+        <image class="cover-img" wx:if="{{coverUrl}}" src="{{coverUrl}}" mode="aspectFill" />
+        <view class="cover-ph" wx:else style="background:linear-gradient(135deg,{{shop.hue[0]}},{{shop.hue[1]}})"></view>
+        <view class="cover-mask">
+          <text class="cm-t">店铺上方封面图像</text>
+          <text class="cm-s">{{uploading === 'cover' ? '上传中…' : '点击更换'}}</text>
+        </view>
+      </view>
+      <view class="link-row" wx:if="{{coverUrl}}">
+        <text class="link-del" catchtap="clearCover">移除封面</text>
+      </view>
+
+      <view class="avatar-row">
+        <view class="av-box" bindtap="chooseAvatar">
+          <image class="av-img" wx:if="{{avatarUrl}}" src="{{avatarUrl}}" mode="aspectFill" />
+          <view class="av-ph" wx:else>{{shop.avatarText}}</view>
+          <view class="av-edit">{{uploading === 'avatar' ? '…' : '换头像'}}</view>
+        </view>
+        <view class="ar-tip">
+          <text class="art-t">店铺头像</text>
+          <text class="art-s">建议使用品牌标识或匠人手作照</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 店铺短视频（15 秒） -->
+    <view class="panel card">
+      <view class="ph">店铺短视频 <text class="ph-note">≤ 15 秒</text></view>
+      <block wx:if="{{video}}">
+        <view class="video-box">
+          <image class="video-poster" wx:if="{{video.poster}}" src="{{video.poster}}" mode="aspectFill" />
+          <view class="video-mask"></view>
+          <view class="video-play" catchtap="previewVideo">▶</view>
+          <view class="video-meta">
+            <text class="vm-t">{{video.title}}</text>
+            <text class="vm-d">{{video.duration}}</text>
+          </view>
+          <view class="video-del" catchtap="removeVideo">×</view>
+        </view>
+      </block>
+      <view class="video-add" wx:else bindtap="chooseVideo">
+        <text class="va-plus">＋</text>
+        <text class="va-t">{{uploading === 'video' ? '上传中…' : '上传店铺短视频'}}</text>
+        <text class="va-s">展示创作现场与开窑过程，最长 15 秒</text>
+      </view>
+    </view>
+
+    <!-- 介绍图片 -->
+    <view class="panel card">
+      <view class="ph">店铺介绍图片 <text class="ph-note">{{introImgs.length}}/9</text></view>
+      <view class="imgs">
+        <view class="img-box" wx:for="{{introImgs}}" wx:key="key">
+          <image class="img" src="{{item.url}}" mode="aspectFill" data-src="{{item.url}}" bindtap="previewImg" />
+          <view class="img-del" data-i="{{index}}" catchtap="removeIntroImg">×</view>
+        </view>
+        <view class="img-add" wx:if="{{introImgs.length < 9}}" bindtap="chooseIntroImgs">
+          <text class="ia-plus">＋</text><text class="ia-t">{{uploading === 'intro' ? '上传中' : '添加'}}</text>
+        </view>
+      </view>
+      <view class="f-tip">用于店铺简介区的图文展示，如窑口环境、工作台、荣誉证书</view>
+    </view>
+
+    <!-- 店铺资料 -->
+    <view class="panel card">
+      <view class="ph">店铺资料</view>
+      <view class="field">
+        <text class="f-k">店铺名称</text>
+        <input class="f-in" placeholder="店铺名称" value="{{shopName}}" bindinput="onShopName" maxlength="64" />
+      </view>
+      <view class="field">
+        <text class="f-k">所在城市</text>
+        <input class="f-in" placeholder="如 江西·景德镇" value="{{city}}" bindinput="onCity" maxlength="32" />
+      </view>
+      <view class="field">
+        <text class="f-k">创立年份</text>
+        <input class="f-in" type="number" placeholder="如 2019" value="{{foundedYear}}" bindinput="onFoundedYear" maxlength="4" />
+      </view>
+      <view class="field">
+        <text class="f-k">店铺简介</text>
+        <textarea class="f-ta" placeholder="介绍手艺传承、擅长工艺与代表作品"
+                  value="{{intro}}" bindinput="onIntro" maxlength="300" auto-height />
+      </view>
+    </view>
+
+    <view class="save-bar">
+      <button class="btn-primary save-btn" bindtap="save" disabled="{{saving}}">
+        {{saving ? '保存中…' : ((basicDirty || profileDirty) ? '保存修改' : '已保存')}}
+      </button>
+    </view>
+  </block>
+</view>

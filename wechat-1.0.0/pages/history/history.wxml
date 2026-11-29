@@ -1,0 +1,36 @@
+<!-- pages/history/history.wxml -->
+<view class="page">
+
+  <view class="head">
+    <view class="head-l">
+      <view class="head-t">浏览足迹</view>
+      <view class="head-s">共 {{total}} 件看过的作品</view>
+    </view>
+    <text class="head-clear" wx:if="{{total}}" bindtap="clearAll">清空</text>
+  </view>
+
+  <view class="empty" wx:if="{{total === 0}}">
+    <view class="empty-circle">🕘</view>
+    <text class="empty-t">还没有浏览记录</text>
+    <text class="empty-s">看过的作品会自动出现在这里</text>
+    <button class="btn-primary go-btn" bindtap="goHome">去逛逛</button>
+  </view>
+
+  <block wx:for="{{groups}}" wx:key="name" wx:for-item="group">
+    <view class="g-title">{{group.name}}</view>
+    <view class="g-list">
+      <view class="item card" wx:for="{{group.items}}" wx:key="id">
+        <view class="it-thumb" style="background:linear-gradient(150deg,{{item.hue[0]}},{{item.hue[1]}})"
+              data-id="{{item.productId}}" bindtap="goDetail">
+          <image class="it-img" src="{{item.cover}}" mode="aspectFill" />
+        </view>
+        <view class="it-info" data-id="{{item.productId}}" bindtap="goDetail">
+          <view class="it-title">{{item.title}}</view>
+          <view class="it-meta">{{item.artisan}}</view>
+          <view class="it-price">¥{{item.price}}</view>
+        </view>
+        <view class="it-rm" data-id="{{item.id}}" catchtap="removeOne">×</view>
+      </view>
+    </view>
+  </block>
+</view>

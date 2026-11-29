@@ -1,0 +1,158 @@
+<!-- pages/detail/detail.wxml -->
+<view class="page" wx:if="{{w}}">
+
+  <!-- 作品图集 -->
+  <view class="gallery">
+    <swiper class="g-swiper" indicator-dots circular>
+      <swiper-item wx:for="{{activeImgs}}" wx:key="*this">
+        <image class="g-img" src="{{item}}" mode="aspectFill" bindtap="preview" data-src="{{item}}"
+               show-menu-by-longpress />
+      </swiper-item>
+    </swiper>
+    <view class="g-tag {{w.level}}">{{levelText}}</view>
+    <!-- 收藏心形 -->
+    <view class="g-fav {{isFav ? 'on' : ''}}" bindtap="toggleFav">
+      <text class="g-fav-heart">{{isFav ? '♥' : '♡'}}</text>
+    </view>
+  </view>
+
+  <!-- 标题与价格 -->
+  <view class="panel card">
+    <view class="price-row">
+      <text class="price">¥{{w.price}}</text>
+      <text class="orig" wx:if="{{w.original}}">一口价 ¥{{w.original}}</text>
+      <text class="flash">⚡ 闪购一口价</text>
+    </view>
+    <view class="title">{{w.title}}</view>
+    <view class="tags">
+      <text class="tag" wx:for="{{w.tags}}" wx:key="*this">{{item}}</text>
+    </view>
+    <!-- 分类维度标签 -->
+    <view class="dims">
+      <text class="dim" wx:if="{{sceneText}}">{{sceneText}}</text>
+      <text class="dim" wx:if="{{craftName}}">{{craftName}}{{w.craftSub ? ' · ' + w.craftSub : ''}}</text>
+      <text class="dim" wx:if="{{regionRow}}">{{regionRow.name}}</text>
+    </view>
+    <view class="service-row">
+      <text>✓ 匠人直发</text><text>✓ 七天无理由退换</text><text>✓ 平台仲裁保障</text>
+    </view>
+    <view class="fav-line">
+      <text class="fav-hint">{{isFav ? '已在你的收藏清单中' : '喜欢这件作品？点红心收藏'}}</text>
+      <text class="fav-num" bindtap="goFavs">收藏 {{favCount}} ›</text>
+    </view>
+  </view>
+
+  <!-- 匠人信息卡（点"进店"进入商家店铺页） -->
+  <view class="artisan card" bindtap="goShop">
+    <view class="av" style="background:linear-gradient(150deg, {{w.hue[0]}}, {{w.hue[1]}})">
+      <text>{{w.artisan.name[0]}}</text>
+    </view>
+    <view class="artisan-mid">
+      <view class="artisan-name">{{shop.shopName || w.artisan.name}}
+        <text class="tag-level {{w.level}}">{{levelText}}</text>
+      </view>
+      <view class="artisan-meta">{{w.artisan.city}} · 从业{{w.artisan.years}}年 · 好评{{w.artisan.rate}}%</view>
+      <view class="artisan-shop">🛡 {{shop.cert || '平台认证 · 已实名认证'}} · 在店 {{shopWorkCount}} 件</view>
+    </view>
+    <text class="enter">进店 ›</text>
+  </view>
+
+  <!-- 作品参数 -->
+  <view class="panel card">
+    <view class="ph">作品参数</view>
+    <view class="spec-row" wx:for="{{w.spec}}" wx:for-item="val" wx:for-index="key" wx:key="*this">
+      <text class="spec-k">{{key}}</text>
+      <text class="spec-v">{{val}}</text>
+    </view>
+  </view>
+
+  <!-- 作品多媒体（商家自主上传：10 秒短视频 + 介绍图片） -->
+  <view class="panel card" wx:if="{{workVideo || workImgs.length}}">
+    <view class="ph">作品实拍与介绍</view>
+    <view class="wv" wx:if="{{workVideo}}" bindtap="playWorkVideo">
+      <image class="wv-poster" src="{{workVideo.poster}}" mode="aspectFill" />
+      <view class="wv-mask"></view>
+      <view class="wv-play">▶</view>
+      <view class="wv-meta">
+        <text class="wv-t">{{workVideo.title || '作品短视频'}}</text>
+        <text class="wv-d">{{workVideo.duration || '00:10'}}</text>
+      </view>
+    </view>
+    <view class="wimgs" wx:if="{{workImgs.length}}">
+      <image class="wimg" wx:for="{{workImgs}}" wx:key="*this" src="{{item}}" mode="aspectFill" />
+    </view>
+  </view>
+
+  <!-- 详情说明 -->
+  <view class="panel card">
+    <view class="ph">作品详情</view>
+    <view class="desc">{{w.desc}}</view>
+  </view>
+
+  <!-- 买家评价 -->
+  <view class="panel card">
+    <view class="ph between">
+      <text class="ph-t">买家评价（{{revCount}}）</text>
+      <text class="ph-more" wx:if="{{revCount > 0}}">好评率 {{revRate}}%</text>
+    </view>
+
+    <!-- 评分概览 -->
+    <view class="rev-sum" wx:if="{{revCount > 0}}">
+      <view class="rs-score">
+        <text class="rs-n">{{revStars}}</text>
+        <text class="rs-star">★★★★★</text>
+        <text class="rs-l">综合评分</text>
+      </view>
+      <view class="rs-dist">
+        <view class="rs-bar" wx:for="{{revDist}}" wx:key="star">
+          <text class="rsb-k">{{item.star}}星</text>
+          <view class="rsb-track"><view class="rsb-fill" style="width:{{revCount ? (item.n / revCount * 100) : 0}}%"></view></view>
+          <text class="rsb-n">{{item.n}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 评价列表 -->
+    <view class="rev" wx:for="{{reviews}}" wx:key="index">
+      <view class="rev-head">
+        <view class="rev-av">{{item.anon ? '匿' : item.user[0]}}</view>
+        <view class="rev-hi">
+          <text class="rev-user">{{item.anon ? '匿名用户' : item.user}}</text>
+          <view class="rev-tags">
+            <text class="rev-tag" wx:for="{{item.tags}}" wx:for-item="t" wx:key="*this">{{t}}</text>
+          </view>
+        </view>
+        <text class="rev-stars">★★★★★</text>
+      </view>
+      <view class="rev-text">{{item.text}}</view>
+      <view class="rev-imgs" wx:if="{{item.imgs.length}}">
+        <image class="rev-img" wx:for="{{item.imgs}}" wx:for-item="img" wx:key="*this" src="{{img}}" mode="aspectFill" />
+      </view>
+      <view class="rev-append" wx:if="{{item.append}}">追评：{{item.append}}</view>
+      <view class="rev-time">{{item.at}}</view>
+    </view>
+
+    <view class="rev-more" wx:if="{{revCount > 3}}" bindtap="toggleAllReviews">
+      {{showAllReviews ? '收起评价' : '查看全部 ' + revCount + ' 条评价'}}
+    </view>
+    <view class="rev-empty" wx:if="{{revCount === 0}}">还没有评价，购买后即可晒单</view>
+  </view>
+
+  <!-- 底部操作条 -->
+  <view class="buybar">
+    <view class="buy-link" bindtap="goCart">
+      <text class="bl-ico">🛍</text>
+      <text class="bl-t">购物车</text>
+      <view wx:if="{{cartCount > 0}}" class="bl-badge">{{cartCount}}</view>
+    </view>
+    <view class="buy-main">
+      <view class="qty">
+        <text class="q-btn" data-d="-1" bindtap="changeQty">−</text>
+        <text class="q-num">{{qty}}</text>
+        <text class="q-btn" data-d="1" bindtap="changeQty">＋</text>
+      </view>
+      <button class="btn-outline b-add" bindtap="addCart">加入购物车</button>
+      <button class="btn-primary b-buy" bindtap="buyNow">立即购买</button>
+    </view>
+  </view>
+</view>

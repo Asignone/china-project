@@ -1,0 +1,187 @@
+/* pages/login/login.wxss — 注册 / 登录 */
+.page {
+  min-height: 100vh;
+  padding: 60rpx 48rpx 80rpx;
+  background: linear-gradient(180deg, #FBF4EC 0%, #F9F7F4 38%, #F9F7F4 100%);
+  box-sizing: border-box;
+}
+
+/* ---------- 品牌 ---------- */
+.brand { text-align: center; padding: 40rpx 0 56rpx; }
+.logo {
+  width: 132rpx; height: 132rpx; margin: 0 auto 24rpx;
+  border-radius: 34rpx;
+  background: linear-gradient(145deg, #C87B5A, #B06550 60%, #96493A);
+  color: #FFF8F0; font-size: 62rpx; font-weight: 700;
+  font-family: "Kaiti SC", KaiTi, STKaiti, serif;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 14rpx 34rpx rgba(176, 101, 80, .28);
+}
+.brand-t {
+  font-size: 46rpx; font-weight: 700; color: #3B322B; letter-spacing: 6rpx;
+  font-family: "Kaiti SC", KaiTi, STKaiti, serif;
+}
+.brand-s { margin-top: 12rpx; font-size: 23rpx; color: #A99B8C; letter-spacing: 1rpx; }
+
+/* ---------- 方式切换 ---------- */
+.switch {
+  position: relative; display: flex; margin-bottom: 34rpx;
+  border-bottom: 1rpx solid #EFE5D6;
+}
+.sw-item {
+  flex: 1; text-align: center; padding: 20rpx 0 22rpx;
+  font-size: 29rpx; color: #A99B8C; font-weight: 600;
+}
+.sw-item.on { color: #3B322B; }
+.sw-bar {
+  position: absolute; bottom: -1rpx; left: 0; width: 50%; height: 5rpx;
+  background: #B06550; border-radius: 4rpx;
+  transition: transform .28s cubic-bezier(.32, .72, 0, 1);
+}
+.sw-bar.right { transform: translateX(100%); }
+
+/* ---------- 面板 ---------- */
+.panel {
+  background: #FFFCF7; border-radius: 28rpx; padding: 40rpx 36rpx;
+  box-shadow: 0 8rpx 30rpx rgba(120, 92, 64, .07);
+}
+.tips { margin-bottom: 30rpx; }
+.tips-t { display: block; font-size: 31rpx; font-weight: 700; color: #3B322B; }
+.tips-s { display: block; margin-top: 12rpx; font-size: 23rpx; color: #8E8379; line-height: 1.65; }
+
+/* ---------- 微信权益 ---------- */
+.wx-benefit {
+  display: flex; gap: 14rpx; margin-bottom: 34rpx;
+}
+.bn {
+  flex: 1; padding: 20rpx 8rpx; text-align: center;
+  background: #FBF4EC; border-radius: 18rpx;
+}
+.bn-i { display: block; font-size: 32rpx; margin-bottom: 8rpx; }
+.bn-t { display: block; font-size: 19rpx; color: #8E8379; line-height: 1.4; }
+
+/* ---------- 按钮 ---------- */
+.btn-wx {
+  width: 100%; height: 92rpx; line-height: 92rpx;
+  border-radius: 46rpx; border: none;
+  background: #1FAD53; color: #FFFFFF;
+  font-size: 30rpx; font-weight: 700; letter-spacing: 1rpx;
+}
+.btn-wx::after { border: none; }
+.wx-i { margin-right: 10rpx; font-size: 32rpx; }
+
+.btn-wx-phone {
+  width: 100%; height: 88rpx; line-height: 88rpx; margin-top: 20rpx;
+  border-radius: 44rpx; border: 1rpx solid #DDD2C2;
+  background: #FFFCF7; color: #6B5E52; font-size: 27rpx;
+}
+.btn-wx-phone::after { border: none; }
+/* 手机号快捷登录提交中：沿用微信主按钮的 loading 观感，但保持次要按钮配色 */
+.btn-wx-phone.is-loading {
+  color: #B4A899; background: #F7F2EA; border-color: #E8DECD;
+}
+
+.btn-primary.big {
+  width: 100%; height: 92rpx; line-height: 92rpx; margin-top: 10rpx;
+  border-radius: 46rpx; border: none;
+  background: linear-gradient(135deg, #C87B5A, #B06550);
+  color: #FFF8F0; font-size: 30rpx; font-weight: 700;
+}
+.btn-primary.big::after { border: none; }
+
+/* ---------- 分割 ---------- */
+.or { display: flex; align-items: center; gap: 18rpx; margin: 34rpx 0 22rpx; }
+.or-line { flex: 1; height: 1rpx; background: #EFE5D6; }
+.or-t { font-size: 21rpx; color: #C4B7A8; }
+
+.to-phone { text-align: center; font-size: 25rpx; color: #B06550; font-weight: 600; }
+
+/* ---------- 字段 ---------- */
+.field { margin-bottom: 30rpx; }
+.f-label { display: block; font-size: 24rpx; color: #8E8379; margin-bottom: 14rpx; }
+.f-row {
+  display: flex; align-items: center; gap: 16rpx;
+  border-bottom: 1rpx solid #EFE5D6; padding-bottom: 14rpx;
+}
+.f-pre { font-size: 27rpx; color: #6B5E52; font-weight: 600; }
+.f-input { flex: 1; font-size: 30rpx; color: #3B322B; height: 56rpx; }
+.f-input.code { flex: 1; }
+.f-ph { color: #C4B7A8; font-size: 27rpx; }
+.f-send {
+  flex-shrink: 0; padding: 12rpx 22rpx; border-radius: 30rpx;
+  font-size: 23rpx; color: #BDB0A2; background: #F5EFE6;
+}
+.f-send.on { color: #FFF8F0; background: #B06550; font-weight: 600; }
+
+.dev-code {
+  display: flex; align-items: center; gap: 12rpx;
+  margin-top: 6rpx; padding: 16rpx 20rpx;
+  background: #FBF4EC; border: 1rpx dashed #E4CFB6; border-radius: 14rpx;
+  font-size: 23rpx; color: #9A6A52;
+}
+.dc-v { font-size: 30rpx; font-weight: 800; letter-spacing: 4rpx; color: #B06550; }
+.dc-fill {
+  margin-left: auto; padding: 6rpx 18rpx; border-radius: 24rpx;
+  background: #B06550; color: #FFF8F0; font-size: 21rpx; font-weight: 600;
+}
+.hint { margin-top: 18rpx; font-size: 22rpx; color: #A99B8C; }
+
+/* ---------- 错误 ---------- */
+.err {
+  margin-top: 26rpx; padding: 20rpx 24rpx;
+  background: #FDF0ED; border: 1rpx solid #F2D5CD; border-radius: 16rpx;
+  font-size: 24rpx; color: #C0392B; line-height: 1.55;
+}
+
+/* ---------- 协议 ---------- */
+.agree { display: flex; align-items: flex-start; gap: 14rpx; margin-top: 40rpx; }
+.cb {
+  flex-shrink: 0; width: 36rpx; height: 36rpx; margin-top: 2rpx;
+  border: 2rpx solid #D6C8B6; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .18s;
+}
+.cb.on { background: #B06550; border-color: #B06550; }
+.cb-tick { color: #FFF8F0; font-size: 22rpx; font-weight: 700; }
+.ag-t { flex: 1; font-size: 23rpx; color: #8E8379; line-height: 1.7; }
+.ag-link { color: #B06550; text-decoration: underline; }
+
+/* ---------- 跳过 / 页脚 ---------- */
+.skip {
+  margin-top: 40rpx; text-align: center;
+  font-size: 25rpx; color: #A99B8C;
+}
+.foot {
+  margin-top: 70rpx; text-align: center;
+  font-size: 21rpx; color: #C4B7A8; letter-spacing: 1rpx;
+}
+
+/* ---------- 管理员登录验证弹层 ---------- */
+.gate-mask {
+  position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 99;
+  background: rgba(44, 37, 33, .46);
+  display: flex; align-items: center; justify-content: center; padding: 0 56rpx;
+}
+.gate {
+  width: 100%; padding: 40rpx 36rpx 32rpx; border-radius: 32rpx;
+  background: #FFFFFF; box-shadow: 0 20rpx 60rpx rgba(44, 37, 33, .18);
+}
+.gate-t { font-size: 34rpx; font-weight: 700; color: #2C2521; }
+.gate-s { margin-top: 12rpx; font-size: 23rpx; color: #8E8379; line-height: 1.6; }
+.gate-in {
+  margin-top: 26rpx; height: 84rpx; padding: 0 26rpx; width: 100%;
+  background: #F9F7F4; border-radius: 18rpx; font-size: 27rpx; color: #2C2521;
+  box-sizing: border-box;
+}
+.gate-err { margin-top: 14rpx; font-size: 23rpx; color: #C0392B; }
+.gate-demo { margin-top: 16rpx; font-size: 21rpx; color: #B06550; }
+.gate-acts { display: flex; margin-top: 30rpx; }
+.gate-btn {
+  flex: 1; height: 82rpx; line-height: 82rpx; text-align: center;
+  border-radius: 999rpx; font-size: 27rpx; font-weight: 600;
+}
+.gate-btn.ghost { background: #F4F0EA; color: #6B5E52; margin-right: 18rpx; }
+.gate-btn.primary {
+  background: linear-gradient(135deg, #B06550 0%, #8C4A38 100%);
+  color: #FFFFFF; box-shadow: 0 8rpx 20rpx rgba(140, 74, 56, .22);
+}

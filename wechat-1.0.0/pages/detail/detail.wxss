@@ -1,0 +1,170 @@
+/* pages/detail/detail.wxss */
+.page { padding-bottom: 150rpx; }
+
+/* 图集 */
+.gallery { position: relative; }
+.g-swiper { height: 750rpx; width: 750rpx; }
+.g-img { width: 750rpx; height: 750rpx; }
+.g-tag {
+  position: absolute; top: 28rpx; left: 28rpx; padding: 6rpx 20rpx;
+  border-radius: 999rpx; color: #FFFCF7; font-size: 24rpx; letter-spacing: 2rpx;
+}
+.g-tag.cert { background: rgba(110,139,94,.9); }
+.g-tag.premium { background: rgba(78,116,153,.92); }
+.g-tag.master { background: linear-gradient(120deg,#A67B22,#D9A441); }
+
+/* 收藏心形按钮（右上角） */
+.g-fav {
+  position: absolute; top: 28rpx; right: 28rpx; width: 84rpx; height: 84rpx;
+  background: rgba(255,252,247,.92); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4rpx 14rpx rgba(140,74,56,.2);
+  transition: transform .15s;
+}
+.g-fav:active { transform: scale(.92); }
+.g-fav-heart { font-size: 48rpx; line-height: 1; }
+.g-fav .g-fav-heart { color: #BDB0A2; }
+.g-fav.on .g-fav-heart { color: #E05252; }
+
+.fav-line { margin-top: 14rpx; display: flex; align-items: center; justify-content: space-between; }
+.fav-hint { font-size: 22rpx; color: #A99B8C; }
+.fav-num { font-size: 24rpx; color: #B06550; }
+
+/* 信息面板 */
+.panel { margin: 20rpx 24rpx 0; padding: 26rpx; }
+.price-row { display: flex; align-items: baseline; }
+.price { font-size: 48rpx; }
+.orig { margin-left: 14rpx; font-size: 24rpx; color: #BDB0A2; text-decoration: line-through; }
+.flash { margin-left: auto; font-size: 22rpx; color: #B06550; background: #F6E6DC; padding: 4rpx 14rpx; border-radius: 8rpx; }
+.title { margin-top: 10rpx; font-size: 34rpx; font-weight: 700; color: #3B322B; line-height: 1.4; }
+.tags { margin-top: 14rpx; display: flex; flex-wrap: wrap; }
+.tag { font-size: 22rpx; color: #8B7E70; background: #F1E7DA; border-radius: 8rpx; padding: 4rpx 16rpx; margin: 0 12rpx 8rpx 0; }
+.service-row { margin-top: 16rpx; display: flex; color: #A99B8C; font-size: 22rpx; }
+.service-row text { margin-right: 24rpx; }
+
+/* 匠人卡 */
+.artisan { display: flex; align-items: center; }
+.av {
+  width: 88rpx; height: 88rpx; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: #FFFCF7; font-size: 40rpx; font-family: 'STKaiti',serif; flex-shrink: 0;
+}
+.artisan-mid { flex: 1; margin-left: 20rpx; }
+.artisan-name { font-size: 30rpx; font-weight: 700; display: flex; align-items: center; gap: 12rpx; }
+.artisan-meta { margin-top: 6rpx; font-size: 23rpx; color: #9A8B7C; }
+.artisan-shop { margin-top: 8rpx; font-size: 21rpx; color: #B06550; background: #FBF1E9; border-radius: 8rpx; padding: 4rpx 14rpx; display: inline-block; }
+.enter { color: #B06550; font-size: 26rpx; }
+
+/* 参数 */
+.ph { font-size: 30rpx; font-weight: 700; color: #3B322B; margin-bottom: 18rpx; padding-left: 16rpx; border-left: 6rpx solid #B06550; }
+.ph-t { font-size: 30rpx; font-weight: 700; color: #3B322B; }
+.ph-more { font-size: 23rpx; color: #B06550; }
+.spec-row { display: flex; padding: 10rpx 0; font-size: 26rpx; }
+.spec-k { width: 170rpx; color: #9A8B7C; }
+.spec-v { color: #3B322B; flex: 1; }
+
+/* 分类维度标签（场景 / 工艺 / 产区） */
+.dims { margin-top: 6rpx; display: flex; flex-wrap: wrap; }
+.dim {
+  font-size: 21rpx; color: #B06550; background: #F7E7DC;
+  border-radius: 8rpx; padding: 4rpx 16rpx; margin: 8rpx 12rpx 0 0;
+}
+
+/* 溯源信息 · 产区窑口 */
+.region-card {
+  background: linear-gradient(150deg, #FBF3E9, #FFFCF7);
+  border: 1rpx solid #EEDFCB; border-radius: 16rpx;
+  padding: 20rpx 22rpx; margin-bottom: 10rpx;
+}
+.rc-head { display: flex; align-items: center; }
+.rc-badge {
+  font-size: 20rpx; color: #FFFCF7; background: #B06550;
+  border-radius: 6rpx; padding: 2rpx 12rpx; margin-right: 14rpx;
+}
+.rc-name { font-size: 30rpx; font-weight: 700; color: #3B322B; font-family: 'STKaiti','KaiTi',serif; }
+.rc-feature { margin-top: 12rpx; font-size: 25rpx; color: #6B5E52; line-height: 1.6; }
+.rc-sub { margin-top: 6rpx; font-size: 22rpx; color: #A99B8C; }
+
+/* 溯源信息 · 材质与烧成 */
+.mat-row { display: flex; padding: 12rpx 0; font-size: 26rpx; border-top: 1rpx dashed #F0E6D8; }
+.mat-row:first-of-type { border-top: none; }
+.mat-k { width: 170rpx; color: #9A8B7C; }
+.mat-v { flex: 1; color: #3B322B; }
+
+/* 手工鉴定要点 */
+.proc-check { margin-top: 14rpx; background: #F7E7DC; border-radius: 12rpx; padding: 16rpx 18rpx; }
+.pc-badge { display: block; font-size: 22rpx; color: #B06550; font-weight: 700; margin-bottom: 8rpx; }
+.pc-text { font-size: 22rpx; color: #6B5E52; line-height: 1.6; }
+
+/* 作品实拍与介绍（商家上传） */
+.wv { position: relative; width: 100%; height: 360rpx; border-radius: 16rpx; overflow: hidden; background: #3B322B; }
+.wv-poster { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .85; }
+.wv-mask { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(59,50,43,.05) 40%, rgba(59,50,43,.7)); }
+.wv-play {
+  position: absolute; left: 50%; top: 46%; transform: translate(-50%,-50%);
+  width: 96rpx; height: 96rpx; border-radius: 50%; background: rgba(255,252,247,.92);
+  color: #B06550; display: flex; align-items: center; justify-content: center; font-size: 34rpx; padding-left: 6rpx; box-sizing: border-box;
+}
+.wv-meta { position: absolute; left: 24rpx; right: 24rpx; bottom: 20rpx; display: flex; align-items: center; }
+.wv-t { flex: 1; color: #FFFCF7; font-size: 25rpx; }
+.wv-d { color: rgba(255,252,247,.85); font-size: 22rpx; }
+.wimgs { display: flex; flex-wrap: wrap; margin-top: 14rpx; }
+.wimg { width: 218rpx; height: 218rpx; margin: 0 12rpx 12rpx 0; border-radius: 12rpx; background: #F6F0E6; }
+
+.desc { font-size: 27rpx; color: #55493E; line-height: 1.8; }
+
+/* 评价 */
+.rev-sum { display: flex; align-items: center; padding: 8rpx 0 18rpx; border-bottom: 1rpx solid #F0E6D8; }
+.rs-score { width: 190rpx; text-align: center; }
+.rs-n { display: block; font-size: 52rpx; font-weight: 800; color: #C0392B; line-height: 1.1; }
+.rs-star { display: block; font-size: 22rpx; color: #E0A03A; letter-spacing: 2rpx; }
+.rs-l { display: block; font-size: 21rpx; color: #A99B8C; margin-top: 4rpx; }
+.rs-dist { flex: 1; }
+.rs-bar { display: flex; align-items: center; margin: 6rpx 0; }
+.rsb-k { width: 66rpx; font-size: 21rpx; color: #9A8B7C; }
+.rsb-track { flex: 1; height: 10rpx; background: #F2E8DA; border-radius: 999rpx; overflow: hidden; margin: 0 12rpx; }
+.rsb-fill { height: 100%; background: linear-gradient(90deg, #E0A03A, #C87B5A); border-radius: 999rpx; }
+.rsb-n { width: 50rpx; text-align: right; font-size: 21rpx; color: #A99B8C; }
+
+.rev { border-top: 1rpx solid #F0E6D8; padding: 20rpx 0; }
+.rev:first-of-type { border-top: none; }
+.rev-head { display: flex; align-items: center; }
+.rev-av {
+  width: 56rpx; height: 56rpx; border-radius: 50%; margin-right: 14rpx;
+  background: #F0E4D6; color: #B06550; font-size: 24rpx;
+  display: flex; align-items: center; justify-content: center;
+}
+.rev-hi { flex: 1; }
+.rev-user { font-size: 25rpx; color: #6B5E52; }
+.rev-tags { display: flex; flex-wrap: wrap; margin-top: 4rpx; }
+.rev-tag { font-size: 20rpx; color: #B06550; background: #F7E7DC; border-radius: 999rpx; padding: 2rpx 12rpx; margin: 2rpx 8rpx 0 0; }
+.rev-stars { font-size: 22rpx; color: #E0A03A; letter-spacing: 1rpx; }
+.rev-text { margin-top: 12rpx; font-size: 27rpx; color: #3B322B; line-height: 1.6; }
+.rev-imgs { display: flex; flex-wrap: wrap; margin-top: 12rpx; }
+.rev-img { width: 150rpx; height: 150rpx; border-radius: 10rpx; margin: 0 12rpx 12rpx 0; background: #F6F0E6; }
+.rev-append { margin-top: 12rpx; font-size: 24rpx; color: #6B5E52; background: #F6F0E6; border-radius: 10rpx; padding: 12rpx 16rpx; }
+.rev-time { margin-top: 8rpx; font-size: 21rpx; color: #BDB0A2; }
+.rev-more { text-align: center; font-size: 25rpx; color: #B06550; padding: 22rpx 0 6rpx; }
+.rev-empty { text-align: center; font-size: 24rpx; color: #BDB0A2; padding: 24rpx 0; }
+
+/* 底部操作 */
+.buybar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 9;
+  background: #FFFCF7; display: flex; align-items: center;
+  padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
+  box-shadow: 0 -4rpx 20rpx rgba(140,74,56,.08);
+}
+.buy-link { position: relative; width: 100rpx; display: flex; flex-direction: column; align-items: center; }
+.bl-ico { font-size: 44rpx; }
+.bl-t { font-size: 20rpx; color: #6B5E52; }
+.bl-badge {
+  position: absolute; top: -8rpx; right: 8rpx; min-width: 28rpx; height: 28rpx;
+  background: #C0392B; color: #fff; font-size: 18rpx; border-radius: 999rpx;
+  display: flex; align-items: center; justify-content: center; padding: 0 4rpx;
+}
+.buy-main { flex: 1; display: flex; align-items: center; margin-left: 16rpx; }
+.qty { display: flex; align-items: center; margin-right: 18rpx; }
+.q-btn { width: 52rpx; height: 52rpx; background: #F3EADD; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #8B7E70; font-size: 34rpx; }
+.q-num { width: 66rpx; text-align: center; font-size: 28rpx; font-weight: 600; }
+.b-add { height: 78rpx; line-height: 74rpx; padding: 0 26rpx; font-size: 26rpx; }
+.b-buy { height: 78rpx; line-height: 78rpx; padding: 0 30rpx; font-size: 28rpx; margin-left: 16rpx; flex: 1; }

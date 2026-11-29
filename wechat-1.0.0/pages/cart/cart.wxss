@@ -1,0 +1,91 @@
+/* pages/cart/cart.wxss — Etsy 风格购物车 */
+/* 顶部留白由 .nav-safe 的安全区负责，此处仅留内容间距 */
+.page { padding: 0 24rpx calc(260rpx + env(safe-area-inset-bottom)); min-height: 100vh; box-sizing: border-box; }
+
+.empty { display: flex; flex-direction: column; align-items: center; padding-top: 180rpx; }
+.empty-art {
+  width: 220rpx; height: 220rpx; border-radius: 50%;
+  background: #FFFFFF; font-size: 110rpx;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 10rpx 32rpx rgba(44, 37, 33, 0.08);
+}
+.empty-t { margin-top: 44rpx; font-size: 38rpx; color: #2C2521; font-weight: 800; }
+.empty-s { margin-top: 12rpx; font-size: 26rpx; color: #8E8379; }
+.empty-btn { width: 320rpx; height: 86rpx; line-height: 86rpx; margin-top: 50rpx; font-size: 28rpx; }
+
+/* 商品条目 */
+.c-item { position: relative; display: flex; align-items: center; padding: 24rpx; margin-bottom: 20rpx; }
+.ck {
+  width: 42rpx; height: 42rpx; border-radius: 50%; border: 2rpx solid #DED0BE;
+  margin-right: 18rpx; display: flex; align-items: center; justify-content: center;
+  color: transparent; font-size: 26rpx; flex-shrink: 0;
+}
+.ck.on { background: #B06550; border-color: #B06550; color: #FFFFFF; }
+.c-thumb { width: 160rpx; height: 160rpx; border-radius: 20rpx; overflow: hidden; flex-shrink: 0; }
+.c-img { width: 160rpx; height: 160rpx; }
+.c-info { flex: 1; margin-left: 20rpx; min-width: 0; }
+.c-title { font-size: 28rpx; font-weight: 700; color: #2C2521; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-sub { font-size: 22rpx; color: #8E8379; margin-top: 4rpx; }
+.c-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 16rpx; }
+.c-price { color: #B06550; font-weight: 800; font-size: 32rpx; }
+.c-qty { display: flex; align-items: center; }
+.c-q-btn { width: 48rpx; height: 48rpx; background: #F3EAE4; border-radius: 12rpx; display: flex; align-items: center; justify-content: center; color: #6B5E52; font-weight: 700; }
+.c-q-num { width: 60rpx; text-align: center; font-size: 26rpx; color: #2C2521; }
+.c-del { position: absolute; right: 20rpx; top: 18rpx; color: #C9BCAE; font-size: 30rpx; }
+
+.service-note { text-align: center; font-size: 21rpx; color: #BDB0A2; margin: 8rpx 0 20rpx; }
+
+/* 结算条（抬高以避让自定义 TabBar） */
+.settle {
+  position: fixed; left: 0; right: 0;
+  bottom: calc(96rpx + env(safe-area-inset-bottom));
+  background: #FFFFFF;
+  display: flex; align-items: center; padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
+  box-shadow: 0 -4rpx 20rpx rgba(44, 37, 33, .08);
+  z-index: 5;
+}
+.all { display: flex; align-items: center; font-size: 26rpx; color: #6B5E52; }
+.sum { flex: 1; text-align: right; margin-right: 20rpx; font-size: 24rpx; color: #6B5E52; }
+.sum-price { color: #B06550; font-weight: 800; font-size: 38rpx; }
+.sum-freight { display: block; font-size: 20rpx; color: #BDB0A2; }
+.settle-btn { width: 260rpx; height: 84rpx; line-height: 84rpx; font-size: 28rpx; }
+
+/* 相似商品推荐 */
+.rec { margin-top: 34rpx; }
+.rec-head { display: flex; align-items: flex-end; justify-content: space-between; margin: 0 4rpx 18rpx; }
+.rec-t { font-size: 32rpx; font-weight: 800; color: #2C2521; }
+.rec-s { display: block; margin-top: 4rpx; font-size: 21rpx; color: #8E8379; }
+.rec-more { font-size: 24rpx; color: #B06550; font-weight: 600; }
+.rec-scroll { white-space: nowrap; }
+.rec-card {
+  display: inline-block; width: 260rpx; margin-right: 20rpx; vertical-align: top;
+  background: #FFFFFF; border-radius: 24rpx; overflow: hidden;
+  box-shadow: 0 8rpx 24rpx rgba(44, 37, 33, 0.07);
+}
+.rc-thumb { position: relative; width: 260rpx; height: 260rpx; overflow: hidden; }
+.rc-img { width: 260rpx; height: 260rpx; }
+.rc-lvl {
+  position: absolute; left: 14rpx; top: 14rpx; padding: 4rpx 12rpx;
+  border-radius: 999rpx; font-size: 18rpx; color: #FFFFFF; font-weight: 600;
+}
+.rc-lvl.cert { background: rgba(110,139,94,.92); }
+.rc-lvl.premium { background: rgba(78,116,153,.92); }
+.rc-lvl.master { background: linear-gradient(120deg,#A67B22,#D9A441); }
+.rc-price-tag {
+  position: absolute; left: 14rpx; bottom: 14rpx;
+  padding: 6rpx 14rpx; border-radius: 999rpx;
+  background: rgba(44, 37, 33, .78); color: #FFFFFF;
+  font-size: 24rpx; font-weight: 800;
+}
+.rc-t {
+  padding: 14rpx 16rpx 0; font-size: 25rpx; color: #2C2521; font-weight: 700;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.rc-b { display: flex; align-items: center; padding: 8rpx 16rpx 18rpx; }
+.rc-a { font-size: 20rpx; color: #8E8379; }
+.rc-add {
+  margin-left: auto; padding: 6rpx 14rpx; border-radius: 999rpx;
+  background: #F3EAE4; color: #B06550; font-size: 20rpx; font-weight: 600;
+  line-height: 1;
+}
+.rc-add::after { border: none; }

@@ -1,0 +1,16 @@
+<view class="pcard" bindtap="onTap">
+  <!-- 作品图：渐变底色兜底 + 远端图 -->
+  <view class="thumb" style="background:linear-gradient(150deg, {{item.hue[0]}} 0%, {{item.hue[1]}} 100%)">
+    <image wx:if="{{item.cover}}" class="img" src="{{item.cover}}" mode="aspectFill" lazy-load="{{true}}" />
+    <text class="lvl {{item.level}}" wx:if="{{item.level}}">{{item.level === 'master' ? '大师' : item.level === 'premium' ? '优选' : '认证'}}</text>
+    <view class="price-tag">¥{{item.price}}</view>
+  </view>
+
+  <view class="info">
+    <view class="t1">{{item.title}}</view>
+    <view class="t2">{{item.artisan.name}} · {{item.artisan.city}}</view>
+    <view class="row" wx:if="{{item.original}}">
+      <text class="orig">¥{{item.original}}</text>
+    </view>
+  </view>
+</view>

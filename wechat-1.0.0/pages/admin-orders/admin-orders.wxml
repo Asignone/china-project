@@ -1,0 +1,146 @@
+<!-- pages/admin-orders/admin-orders.wxml — 管理员 · 订单监控 -->
+<view class="page">
+  <view style="margin:16rpx 24rpx 0;padding:16rpx 20rpx;border-radius:12rpx;background:#FFF6E6;border:1rpx solid #E8C88A;color:#8C6A2F;font-size:22rpx;line-height:1.6;">⚠ 本模块尚未接入后端：页面内容为示例数据，仅用于查看交互，<text style="font-weight:700">不可作为业务依据</text>；所有按钮不会写入数据库。</view>
+
+
+  <!-- 头部 -->
+  <view class="head">
+    <view class="head-l">
+      <view class="page-title">订单监控</view>
+      <view class="head-s">全平台订单总览 · 异常识别 · 风控标记</view>
+    </view>
+  </view>
+
+  <!-- KPI -->
+  <view class="kpi">
+    <view class="k-item">
+      <text class="k-n">{{stats.total}}</text>
+      <text class="k-l">订单总数</text>
+    </view>
+    <view class="k-item warn">
+      <text class="k-n">{{stats.abnormal}}</text>
+      <text class="k-l">异常订单</text>
+    </view>
+    <view class="k-item danger">
+      <text class="k-n">{{stats.high}}</text>
+      <text class="k-l">高风险</text>
+    </view>
+    <view class="k-item">
+      <text class="k-n">{{stats.amountText}}</text>
+      <text class="k-l">订单总额</text>
+    </view>
+  </view>
+
+  <!-- 筛选 -->
+  <scroll-view class="tabs" scroll-x enhanced show-scrollbar="{{false}}">
+    <view class="tab {{tab === item.key ? 'on' : ''}}" wx:for="{{tabs}}" wx:key="key"
+          data-k="{{item.key}}" bindtap="switchTab">
+      <text>{{item.label}}</text>
+      <text class="tab-n">{{_tabCounts[item.key]}}</text>
+    </view>
+  </scroll-view>
+
+  <!-- 空态 -->
+  <view class="empty" wx:if="{{list.length === 0}}">
+    <text class="empty-t">该筛选下暂无订单</text>
+  </view>
+
+  <!-- 订单列表 -->
+  <view class="olist">
+    <view class="o-card" wx:for="{{list}}" wx:key="orderNo" data-no="{{item.orderNo}}" bindtap="openDetail">
+      <view class="o-top">
+        <text class="o-no">{{item.orderNo}}</text>
+        <text class="risk-badge {{item._riskCls}}">{{item._riskText}}</text>
+      </view>
+      <view class="o-mid">
+        <view class="o-thumb"></view>
+        <view class="o-info">
+          <text class="o-title">{{item._firstProduct}}</text>
+          <text class="o-sub" wx:if="{{item._moreCount > 0}}">等 {{item.count}} 件</text>
+          <text class="o-sub" wx:else>{{item._countText}}</text>
+        </view>
+        <view class="o-right">
+          <text class="o-amount">{{item._amountText}}</text>
+          <text class="o-time">{{item._timeText}}</text>
+        </view>
+      </view>
+      <view class="o-tags" wx:if="{{item._hasTags}}">
+        <text class="o-tag">{{item._tagText}}</text>
+      </view>
+      <view class="o-wait" wx:if="{{item._waitText}}">{{item._waitText}}</view>
+    </view>
+  </view>
+
+  <!-- ============ 订单详情抽屉 ============ -->
+  <view class="sheet-mask" wx:if="{{detailOpen}}" bindtap="closeDetail">
+    <view class="sheet" catchtap="noop">
+      <view class="sheet-head">
+        <text class="sh-t">订单详情</text>
+        <text class="sh-x" bindtap="closeDetail">×</text>
+      </view>
+
+      <scroll-view class="sheet-body" scroll-y wx:if="{{detail}}">
+        <view class="d-risk {{detail._riskCls}}">
+          <text class="dr-t">风控等级：{{detail._riskText}}</text>
+          <text class="dr-tags" wx:if="{{detail._hasTags}}">{{detail._tagText}}</text>
+          <text class="dr-tags" wx:else>未命中任何风控规则</text>
+        </view>
+
+        <view class="d-row"><text class="d-k">订单号</text><text class="d-v">{{detail.orderNo}}</text></view>
+        <view class="d-row"><text class="d-k">订单状态</text><text class="d-v">{{detail._statusText}}</text></view>
+        <view class="d-row"><text class="d-k">下单时间</text><text class="d-v">{{detail._timeText}}</text></view>
+        <view class="d-row"><text class="d-k">订单金额</text><text class="d-v hl">{{detail._amountText}}</text></view>
+        <view class="d-row"><text class="d-k">所属店铺</text><text class="d-v">{{detail._shopName}}</text></view>
+        <view class="d-row"><text class="d-k">收货地址</text><text class="d-v">{{detail._addrText}}</text></view>
+        <view class="d-row" wx:if="{{detail._note}}"><text class="d-k">平台备注</text><text class="d-v">{{detail._note}}</text></view>
+
+        <view class="d-sec">商品明细</view>
+        <view class="d-prod" wx:for="{{detail.products}}" wx:key="id">
+          <view class="dp-l">
+            <text class="dp-t">{{item.title}}</text>
+            <text class="dp-s">{{item._artisan}} · ¥{{item.price}} × {{item.count}}</text>
+          </view>
+          <text class="dp-sum">{{item._sumText}}</text>
+        </view>
+
+        <view class="d-sec">人工干预</view>
+        <view class="act-row">
+          <view class="act-btn" bindtap="urgeShip">催发货</view>
+          <view class="act-btn" bindtap="remindBuyer">提醒买家</view>
+          <view class="act-btn" bindtap="copyNo">复制单号</view>
+          <view class="act-btn" wx:if="{{detail.status === 'afterSale'}}" bindtap="goDispute">去仲裁</view>
+        </view>
+      </scroll-view>
+
+      <view class="sheet-acts">
+        <view class="sa-btn" bindtap="openMark">标记风控</view>
+        <view class="sa-btn" wx:if="{{detail._handled}}" bindtap="clearMark">清除标记</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ============ 人工标记面板 ============ -->
+  <view class="sheet-mask" wx:if="{{markPanel}}" bindtap="closeMark">
+    <view class="sheet sheet-sm" catchtap="noop">
+      <view class="sheet-head">
+        <text class="sh-t">风控标记</text>
+        <text class="sh-x" bindtap="closeMark">×</text>
+      </view>
+      <view class="mark-body">
+        <view class="mark-l">标记项</view>
+        <view class="chips">
+          <view class="chip {{markTags.indexOf(item) > -1 ? 'on' : ''}}" wx:for="{{noteTags}}" wx:key="*this"
+                data-t="{{item}}" bindtap="toggleMarkTag">{{noteTagText[item]}}</view>
+        </view>
+        <view class="mark-l">备注说明</view>
+        <textarea class="mark-ta" placeholder="记录处理情况，便于后续跟进" value="{{markNote}}"
+                  bindinput="onMarkNote" maxlength="120" auto-height />
+      </view>
+      <view class="sheet-acts">
+        <view class="sa-btn ghost" bindtap="markWatch">标记为关注</view>
+        <view class="sa-btn danger" bindtap="markHigh">标记为高风险</view>
+      </view>
+    </view>
+  </view>
+
+</view>

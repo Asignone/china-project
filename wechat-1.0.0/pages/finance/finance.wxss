@@ -1,0 +1,63 @@
+/* pages/finance/finance.wxss */
+.page { padding: 20rpx 24rpx 60rpx; }
+.card { margin-bottom: 20rpx; }
+.ph { font-size: 30rpx; font-weight: 700; color: #3B322B; margin-bottom: 18rpx; padding-left: 16rpx; border-left: 6rpx solid #B06550; }
+
+.range { display: flex; align-items: center; margin-bottom: 20rpx; }
+.r {
+  padding: 12rpx 30rpx; margin-right: 14rpx; border-radius: 999rpx; font-size: 25rpx;
+  color: #6B5E52; background: #FFFCF7; box-shadow: inset 0 0 0 1rpx #EADDCB;
+}
+.r.on { background: #B06550; color: #FFFCF7; font-weight: 600; box-shadow: none; }
+.export { margin-left: auto; font-size: 24rpx; color: #B06550; }
+
+.hero { background: linear-gradient(135deg, #C87B5A, #8C4A38); border-radius: 24rpx; padding: 34rpx 32rpx; }
+.hero-k { font-size: 24rpx; color: rgba(255,252,247,.85); }
+.hero-v { margin-top: 10rpx; font-size: 60rpx; font-weight: 800; color: #FFFCF7; letter-spacing: 1rpx; }
+.hero-row { display: flex; margin-top: 24rpx; }
+.hr { margin-right: 60rpx; }
+.hr-n { display: block; font-size: 30rpx; font-weight: 700; color: #FFFCF7; }
+.hr-l { display: block; margin-top: 4rpx; font-size: 21rpx; color: rgba(255,252,247,.8); }
+
+.kpi-grid { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.kpi { width: 48.4%; padding: 26rpx 22rpx; box-sizing: border-box; }
+.kpi-v { font-size: 32rpx; font-weight: 800; color: #3B322B; }
+.kpi-k { margin-top: 10rpx; font-size: 22rpx; color: #A99B8C; }
+
+.inc { display: flex; align-items: center; margin-bottom: 20rpx; }
+.inc:last-child { margin-bottom: 0; }
+.inc-n { width: 200rpx; font-size: 25rpx; color: #6B5E52; }
+.inc-track { flex: 1; height: 18rpx; background: #F7F1E8; border-radius: 999rpx; overflow: hidden; margin: 0 16rpx; }
+.inc-fill { height: 100%; background: linear-gradient(90deg, #D9A441, #B06550); border-radius: 999rpx; }
+.inc-v { width: 160rpx; text-align: right; font-size: 24rpx; color: #3B322B; font-weight: 600; }
+
+.stl { display: flex; align-items: center; padding: 18rpx 0; border-bottom: 1rpx solid #F7EFE4; }
+.stl:last-child { border-bottom: none; }
+.stl-l { flex: 1; }
+.stl-n { font-size: 27rpx; color: #3B322B; }
+.stl-s { display: inline-block; margin-top: 8rpx; font-size: 20rpx; border-radius: 6rpx; padding: 2rpx 12rpx; }
+.stl-s.wait { color: #B06550; background: #F7E7DC; }
+.stl-s.done { color: #6E8B5E; background: #EDF3E6; }
+.stl-v { font-size: 28rpx; font-weight: 700; color: #C0392B; margin-right: 20rpx; }
+.stl-btn {
+  font-size: 24rpx; color: #FFFCF7; background: #B06550;
+  border-radius: 999rpx; padding: 10rpx 26rpx;
+}
+
+.flow { display: flex; align-items: flex-start; padding: 18rpx 0; border-bottom: 1rpx solid #F7EFE4; }
+.flow:last-child { border-bottom: none; }
+.fl-l { flex: 1; }
+.fl-t { font-size: 26rpx; color: #3B322B; }
+.fl-n { margin-top: 6rpx; font-size: 22rpx; color: #A99B8C; }
+.fl-at { margin-top: 4rpx; font-size: 20rpx; color: #C9BCAE; }
+.fl-v { font-size: 28rpx; font-weight: 700; }
+.fl-v.in { color: #C0392B; }
+.fl-v.out { color: #6E8B5E; }
+
+.foot-acts { display: flex; margin-top: 10rpx; }
+.f-btn { flex: 1; margin: 0 10rpx; height: 84rpx; line-height: 80rpx; font-size: 28rpx; }
+
+/* 未接入标记 / 说明行（新增） */
+.kpi-v.na { font-size: 28rpx; color: #BDB0A2; font-weight: 600; }
+.tip-line { margin-top: 14rpx; font-size: 22rpx; line-height: 1.65; color: #A99B8C; }
+.stl-btn.wide { margin-top: 18rpx; display: inline-block; padding: 14rpx 28rpx; }

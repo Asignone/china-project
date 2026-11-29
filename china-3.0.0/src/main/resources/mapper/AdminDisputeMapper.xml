@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.admin.mapper.AdminDisputeMapper">
+
+    <sql id="disputeWhere">
+        WHERE 1 = 1
+        <if test="status != null">
+            AND d.status = #{status}
+        </if>
+        <if test="keyword != null">
+            AND (d.dispute_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR o.order_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR ar.aftersale_no LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="createdFrom != null">
+            AND d.created_at &gt;= #{createdFrom}
+        </if>
+        <if test="createdTo != null">
+            AND d.created_at &lt; #{createdTo}
+        </if>
+    </sql>
+
+    <sql id="disputeColumns">
+        d.id, d.dispute_no, d.status, d.reason_code, d.buyer_claim, d.seller_reply,
+        d.verdict_code, d.refund_amount, d.verdict_note, d.escalated_at, d.created_at,
+        d.resolved_at, d.closed_at,
+        o.order_no, ar.aftersale_no, s.name AS shop_name, d.shop_id,
+        u.nickname AS buyer_nickname,
+        TIMESTAMPDIFF(HOUR, d.created_at, COALESCE(d.closed_at, d.resolved_at, NOW())) AS aging_hours
+    </sql>
+
+    <select id="countDisputes" resultType="long">
+        SELECT COUNT(*)
+        FROM dispute_case d
+        JOIN orders o ON o.id = d.order_id
+        JOIN shop s ON s.id = d.shop_id
+        LEFT JOIN aftersale_request ar ON ar.id = d.aftersale_id
+        <include refid="disputeWhere"/>
+    </select>
+
+    <select id="selectDisputes"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminDisputeMapper$Row">
+        SELECT <include refid="disputeColumns"/>
+        FROM dispute_case d
+        JOIN orders o ON o.id = d.order_id
+        JOIN shop s ON s.id = d.shop_id
+        LEFT JOIN aftersale_request ar ON ar.id = d.aftersale_id
+        LEFT JOIN user_account u ON u.id = ar.applicant_user_id AND u.deleted_at IS NULL
+        <include refid="disputeWhere"/>
+        ORDER BY d.created_at DESC, d.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="selectByNo"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminDisputeMapper$Row">
+        SELECT <include refid="disputeColumns"/>
+        FROM dispute_case d
+        JOIN orders o ON o.id = d.order_id
+        JOIN shop s ON s.id = d.shop_id
+        LEFT JOIN aftersale_request ar ON ar.id = d.aftersale_id
+        LEFT JOIN user_account u ON u.id = ar.applicant_user_id AND u.deleted_at IS NULL
+        WHERE d.dispute_no = #{disputeNo}
+    </select>
+
+    <select id="selectNotes"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminDisputeMapper$NoteRow">
+        SELECT n.id, n.actor_user_id, a.nickname AS actor_nickname, n.tag, n.content, n.created_at
+        FROM dispute_note n
+        LEFT JOIN user_account a ON a.id = n.actor_user_id
+        WHERE n.dispute_id = #{disputeId}
+        ORDER BY n.created_at, n.id
+    </select>
+
+    <select id="selectTimeline"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminDisputeMapper$TimelineRow">
+        SELECT id, actor_user_id, event_code, content, created_at
+        FROM dispute_timeline
+        WHERE dispute_id = #{disputeId}
+        ORDER BY created_at, id
+    </select>
+
+    <select id="selectEvidence"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminDisputeMapper$EvidenceRow">
+        SELECT id, submitter_user_id, object_key, evidence_type, note, created_at
+        FROM dispute_evidence
+        WHERE dispute_id = #{disputeId}
+        ORDER BY created_at, id
+    </select>
+
+    <select id="countByStatus"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminDisputeMapper$StatusCount">
+        SELECT status, COUNT(*) AS total
+        FROM dispute_case
+        GROUP BY status
+    </select>
+
+    <insert id="insertNote">
+        INSERT INTO dispute_note (dispute_id, actor_user_id, tag, content)
+        VALUES (#{disputeId}, #{actorUserId}, #{tag}, #{content})
+    </insert>
+
+    <insert id="insertTimeline">
+        INSERT INTO dispute_timeline (dispute_id, actor_user_id, event_code, content)
+        VALUES (#{disputeId}, #{actorUserId}, #{eventCode}, #{content})
+    </insert>
+
+</mapper>

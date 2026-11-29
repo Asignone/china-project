@@ -1,0 +1,89 @@
+/* pages/checkout/checkout.wxss */
+.page { padding: 24rpx 24rpx 150rpx; }
+
+/* 地址 */
+.addr { display: flex; align-items: center; padding: 28rpx; }
+.addr-ico { font-size: 40rpx; margin-right: 18rpx; }
+.addr-body { flex: 1; }
+.addr-line1 { font-size: 28rpx; color: #3B322B; line-height: 1.5; }
+.addr-empty .addr-hint { color: #B06550; font-size: 28rpx; }
+.addr-go { color: #BDB0A2; font-size: 40rpx; }
+
+/* 商品 */
+.goods { margin-top: 20rpx; padding: 26rpx; }
+.g-head { font-size: 28rpx; font-weight: 700; padding-bottom: 18rpx; border-bottom: 1rpx solid #F0E6D8; }
+.g-item { display: flex; padding: 20rpx 0; border-bottom: 1rpx solid #F7EFE4; }
+.g-item:last-child { border-bottom: none; }
+.g-thumb { width: 130rpx; height: 130rpx; border-radius: 16rpx; overflow: hidden; flex-shrink: 0; }
+.g-img { width: 130rpx; height: 130rpx; }
+.g-info { flex: 1; margin: 0 18rpx; }
+.g-title { font-size: 27rpx; font-weight: 600; color: #3B322B; }
+.g-sub { font-size: 22rpx; color: #A99B8C; margin-top: 6rpx; }
+.g-side { text-align: right; }
+.g-price { color: #B06550; font-weight: 700; font-size: 28rpx; }
+.g-qty { color: #A99B8C; font-size: 22rpx; margin-top: 6rpx; }
+
+.note-row { margin-top: 20rpx; display: flex; align-items: center; padding: 26rpx; }
+.note-l { font-size: 27rpx; width: 190rpx; color: #6B5E52; }
+.note-i { flex: 1; font-size: 27rpx; }
+
+/* 金额 */
+.money { margin-top: 20rpx; padding: 10rpx 26rpx; }
+.m-row { display: flex; justify-content: space-between; padding: 16rpx 0; font-size: 27rpx; color: #6B5E52; }
+.m-row.total { border-top: 1rpx solid #F0E6D8; margin-top: 6rpx; padding-top: 20rpx; font-weight: 600; color: #3B322B; }
+.price.big { font-size: 38rpx; }
+
+.rule { margin: 20rpx 8rpx; font-size: 21rpx; color: #BDB0A2; line-height: 1.6; }
+
+/* 优惠券行 */
+.coupon-row {
+  margin-top: 20rpx; padding: 26rpx;
+  display: flex; align-items: center; position: relative;
+}
+.cr-l { font-size: 27rpx; color: #6B5E52; width: 130rpx; }
+.cr-mid { flex: 1; font-size: 27rpx; color: #3B322B; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-mid.cr-tip { color: #B06550; font-size: 26rpx; }
+.cr-val { font-size: 26rpx; color: #B06550; font-weight: 700; margin-right: 8rpx; }
+.cr-clear {
+  font-size: 28rpx; color: #C9BCAE; padding: 0 12rpx;
+  background: rgba(201,188,174,.18); border-radius: 50%; margin-right: 6rpx;
+}
+.cr-go { color: #BDB0A2; font-size: 40rpx; }
+
+/* 可用券快捷选择 */
+.coupon-hint {
+  margin: 10rpx 8rpx 0;
+  font-size: 22rpx;
+  color: #8E8379;
+  line-height: 1.5;
+}
+.quick-coupons { margin-top: 16rpx; }
+.qc-row { display: flex; flex-wrap: nowrap; gap: 14rpx; overflow-x: auto; padding: 4rpx 4rpx 8rpx; }
+.qc {
+  flex-shrink: 0; width: 232rpx; padding: 14rpx 16rpx; border-radius: 16rpx;
+  background: #FFFFFF; box-shadow: 0 4rpx 14rpx rgba(44,37,33,.05);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4rpx;
+  border: 2rpx solid transparent;
+}
+.qc.on { border-color: #B06550; }
+.qc-f { font-size: 32rpx; font-weight: 800; color: #B06550; }
+.qc-n { font-size: 22rpx; color: #3B322B; font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200rpx; }
+.qc-d { font-size: 18rpx; color: #8E8379; }
+
+/* 金额 */
+.money .minus { color: #7A8C5E; font-weight: 600; }
+.money .price { color: #B06550; }
+
+/* 支付条 */
+.paybar {
+  position: fixed; left: 0; right: 0; bottom: 0; background: #FFFCF7;
+  display: flex; align-items: center; padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
+  box-shadow: 0 -4rpx 20rpx rgba(140,74,56,.08);
+}
+.pay-amount { flex: 1; }
+.pa-l { font-size: 22rpx; color: #9A8B7C; }
+.pa-t { font-size: 24rpx; color: #3B322B; display: flex; align-items: baseline; gap: 12rpx; }
+.pa-old { font-size: 20rpx; color: #A99B8C; text-decoration: line-through; font-weight: 400; }
+.pay-btn { width: 300rpx; height: 84rpx; line-height: 84rpx; font-size: 30rpx; }

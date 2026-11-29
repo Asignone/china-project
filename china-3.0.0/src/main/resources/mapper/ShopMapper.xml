@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.shop.mapper.ShopMapper">
+
+    <sql id="shopColumns">
+        s.id,
+        s.shop_no,
+        s.name,
+        s.intro,
+        s.status,
+        s.level_code,
+        s.city,
+        s.founded_year,
+        s.years_in_business,
+        s.good_rate,
+        s.fans_count,
+        u.nickname AS artisan_name,
+        u.avatar_url,
+        c_region.category_code AS region_code,
+        c_region.name          AS region_name,
+        (SELECT spm.object_key FROM shop_profile_media spm
+          WHERE spm.shop_id = s.id AND spm.media_type = 'cover'
+          ORDER BY spm.sort_no, spm.id LIMIT 1) AS cover_url,
+        (SELECT GROUP_CONCAT(DISTINCT ct.name ORDER BY ct.sort_no, ct.id SEPARATOR ',')
+           FROM product_tag pt
+           JOIN catalog_tag ct ON ct.id = pt.tag_id AND ct.enabled = 1
+           JOIN product p ON p.id = pt.product_id
+          WHERE p.shop_id = s.id AND p.status = 'on_sale' AND p.deleted_at IS NULL) AS tag_names,
+        (SELECT p2.theme_color_from FROM product p2
+          WHERE p2.shop_id = s.id AND p2.status = 'on_sale' AND p2.deleted_at IS NULL
+          ORDER BY p2.id LIMIT 1) AS hue_from,
+        (SELECT p2.theme_color_to FROM product p2
+          WHERE p2.shop_id = s.id AND p2.status = 'on_sale' AND p2.deleted_at IS NULL
+          ORDER BY p2.id LIMIT 1) AS hue_to,
+        (SELECT COUNT(*) FROM product p3
+          WHERE p3.shop_id = s.id AND p3.status = 'on_sale' AND p3.deleted_at IS NULL) AS works_count
+    </sql>
+
+    <sql id="shopFrom">
+        FROM shop s
+        LEFT JOIN user_account u ON u.id = s.owner_user_id AND u.deleted_at IS NULL
+        LEFT JOIN catalog_category c_region ON c_region.id = s.region_id
+    </sql>
+
+    <!--
+      R19 店铺隔离：列表、详情两条查询**恒排除** is_test=1 的店铺，
+      不受 CONTENT_ALLOW_TEST_DIRECT_ACCESS 影响（方案 §6.4：开关只作用于商品直访）。
+      条件放在 SQL 层，无法通过 shop_no / 内部 id 或任何请求参数绕过。
+    -->
+    <select id="selectList"
+            resultType="com.zhichi.zhichibackend.module.shop.mapper.ShopMapper$ShopRow">
+        SELECT <include refid="shopColumns"/>
+        <include refid="shopFrom"/>
+        WHERE s.deleted_at IS NULL AND s.status = 'active'
+          AND s.is_test = 0
+        <if test="artisan != null">
+            AND (u.nickname = #{artisan} OR s.name = #{artisan})
+        </if>
+        ORDER BY s.id ASC
+    </select>
+
+    <select id="selectByNo"
+            resultType="com.zhichi.zhichibackend.module.shop.mapper.ShopMapper$ShopRow">
+        SELECT <include refid="shopColumns"/>
+        <include refid="shopFrom"/>
+        WHERE s.deleted_at IS NULL AND s.shop_no = #{shopNo}
+          AND s.is_test = 0
+    </select>
+
+    <select id="selectById"
+            resultType="com.zhichi.zhichibackend.module.shop.mapper.ShopMapper$ShopRow">
+        SELECT <include refid="shopColumns"/>
+        <include refid="shopFrom"/>
+        WHERE s.deleted_at IS NULL AND s.id = #{id}
+          AND s.is_test = 0
+    </select>
+
+    <select id="selectMedia"
+            resultType="com.zhichi.zhichibackend.module.shop.mapper.ShopMapper$MediaRow">
+        SELECT spm.shop_id, spm.media_type, spm.object_key, spm.poster_key,
+               spm.duration_seconds, spm.sort_no
+        FROM shop_profile_media spm
+        WHERE spm.shop_id IN
+        <foreach collection="shopIds" item="sid" open="(" separator="," close=")">#{sid}</foreach>
+        ORDER BY spm.shop_id, spm.sort_no, spm.id
+    </select>
+
+    <!--
+      匠人端"我的店"（Batch 1 / T0-3）。
+      shopId 由 ShopGuard.findMyShopId() 解析后传入，这里**再次绑定 userId**：
+      即使 shopId 被篡改，也只会查不到（null），不会返回别人的店。
+      注意：本查询不排除 is_test=1 —— 测试店铺的店主本人必须能进自己的店（B1-06 依赖 S-DEV-01）。
+    -->
+    <select id="selectByIdForMember"
+            resultType="com.zhichi.zhichibackend.module.shop.mapper.ShopMapper$MyShopRow">
+        SELECT s.id,
+               s.shop_no,
+               s.name,
+               s.status,
+               s.level_code,
+               s.city,
+               s.intro,
+               m.member_role
+        FROM shop s
+        JOIN shop_member m ON m.shop_id = s.id
+        WHERE s.id = #{shopId}
+          AND m.user_id = #{userId}
+          AND m.status = 'active'
+          AND s.status = 'active'
+          AND s.deleted_at IS NULL
+    </select>
+
+    <!--
+      我的店铺列表（P1 / U-10）。与 selectByIdForMember 同口径（成员 active + 店铺 active + 未软删），
+      但**不排除 is_test=1**：店主必须能看到并管理自己名下的测试店。
+      排序只为输出稳定，不构成"哪家是当前店"的依据。
+    -->
+    <select id="selectMyShops"
+            resultType="com.zhichi.zhichibackend.module.shop.mapper.ShopMapper$MyShopRow">
+        SELECT s.id,
+               s.shop_no,
+               s.name,
+               s.status,
+               s.level_code,
+               s.city,
+               s.intro,
+               m.member_role
+        FROM shop s
+        JOIN shop_member m ON m.shop_id = s.id
+        WHERE m.user_id = #{userId}
+          AND m.status = 'active'
+          AND s.status = 'active'
+          AND s.deleted_at IS NULL
+        ORDER BY s.id ASC
+    </select>
+
+    <!--
+      T0-5 建店：先以临时号插入（useGeneratedKeys 回填 id），随后同事务内 updateShopNo 回填正式号。
+      status/level_code/city 由服务端决定；is_test 恒 0（正式审批建店）。
+    -->
+    <insert id="insertWithNo" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO shop (shop_no, name, entity_type, intro, owner_user_id,
+                          status, is_test, level_code, city)
+        VALUES (#{shopNo}, #{name}, #{entityType}, #{intro}, #{ownerUserId},
+                #{status}, #{isTest}, #{levelCode}, #{city})
+    </insert>
+
+    <update id="updateShopNo">
+        UPDATE shop SET shop_no = #{shopNo} WHERE id = #{id}
+    </update>
+
+    <!--
+      P3 匠人撤销前置：该用户名下未软删的店铺数。
+      只计 shop（经营主体），不含成员关系——被撤销的是"匠人身份"，不是"店员身份"。
+    -->
+    <select id="countOwnedShops" resultType="int">
+        SELECT COUNT(*)
+        FROM shop
+        WHERE owner_user_id = #{userId}
+          AND deleted_at IS NULL
+    </select>
+
+</mapper>

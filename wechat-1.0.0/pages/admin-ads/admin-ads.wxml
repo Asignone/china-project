@@ -1,0 +1,262 @@
+<!-- pages/admin-ads/admin-ads.wxml — 广告位 / 推荐位管理 -->
+<view class="page">
+  <view style="margin:16rpx 24rpx 0;padding:16rpx 20rpx;border-radius:12rpx;background:#FFF6E6;border:1rpx solid #E8C88A;color:#8C6A2F;font-size:22rpx;line-height:1.6;">⚠ 本模块尚未接入后端：页面内容为示例数据，仅用于查看交互，<text style="font-weight:700">不可作为业务依据</text>；所有按钮不会写入数据库。</view>
+
+
+  <!-- 顶部 Tab -->
+  <view class="tabs">
+    <view class="tab {{kind === item.key ? 'on' : ''}}" wx:for="{{kindTabs}}" wx:key="key"
+          data-k="{{item.key}}" bindtap="switchKind">
+      <text class="t-l">{{item.label}}</text>
+    </view>
+  </view>
+
+  <!-- KPI -->
+  <view class="kpi card">
+    <view class="kpi-hd">
+      <text class="kpi-t">{{kind === 'ad' ? '广告位概览' : '推荐位概览'}}</text>
+      <text class="kpi-more" bindtap="goBid">关键词竞价 ›</text>
+    </view>
+    <view class="kpi-row">
+      <view class="kpi-i">
+        <text class="k-n">{{kind === 'ad' ? metrics.adTotal : metrics.recTotal}}</text>
+        <text class="k-l">{{kind === 'ad' ? '广告位' : '推荐位'}}</text>
+      </view>
+      <view class="kpi-i">
+        <text class="k-n">{{kind === 'ad' ? metrics.adRunning : metrics.recRunning}}</text>
+        <text class="k-l">投放中</text>
+      </view>
+      <view class="kpi-i" wx:if="{{kind === 'ad'}}">
+        <text class="k-n">{{metrics.impText}}</text>
+        <text class="k-l">曝光</text>
+      </view>
+      <view class="kpi-i" wx:if="{{kind === 'ad'}}">
+        <text class="k-n">{{metrics.clkText}}</text>
+        <text class="k-l">点击</text>
+      </view>
+    </view>
+    <view class="kpi-foot" wx:if="{{kind === 'ad'}}">
+      <text class="kf-l">整体点击率</text><text class="kf-v">{{metrics.ctr}}%</text>
+      <text class="kf-l">累计消耗</text><text class="kf-v">{{metrics.spentText}}</text>
+    </view>
+  </view>
+
+  <!-- 席位可视化 -->
+  <view class="panel card">
+    <view class="ph">位置席位占用</view>
+    <view class="seat" wx:for="{{seats}}" wx:key="id" data-id="{{item.id}}" bindtap="previewSeat">
+      <view class="seat-l">
+        <view class="seat-n">{{item.name}}</view>
+        <view class="seat-d">{{item.price}} · {{item.desc}}</view>
+      </view>
+      <view class="seat-r">
+        <view class="dots">
+          <view class="dot {{item.on ? 'on' : ''}}" wx:for="{{item._dots}}" wx:for-item="on" wx:key="index"></view>
+        </view>
+        <view class="seat-s {{item._stateCls}}">{{item._seatText}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 列表 -->
+  <view class="list-head">
+    <text class="lh-t">{{kind === 'ad' ? '全部广告位投放' : '全部推荐位配置'}}</text>
+    <text class="lh-add" bindtap="openNew">＋ 新建</text>
+  </view>
+
+  <view class="list">
+    <view class="row card" wx:for="{{list}}" wx:key="id">
+      <view class="row-hd">
+        <view class="row-pos">{{item._posName}}</view>
+        <view class="row-st {{item._status}}">{{item._statusText}}</view>
+      </view>
+
+      <view class="row-body">
+        <view class="row-thumb" style="background:{{item.bg}}">
+          <image wx:if="{{item.img}}" class="row-img" src="{{item.img}}" mode="aspectFill" />
+          <text wx:else class="row-ph">{{item.title}}</text>
+        </view>
+        <view class="row-info">
+          <view class="row-t">{{item.title}}</view>
+          <view class="row-sub" wx:if="{{item.sub}}">{{item.sub}}</view>
+          <view class="row-tags">
+            <text class="tg">{{item._periodText}}</text>
+            <text class="tg">{{item._audienceText}}</text>
+            <text class="tg">{{item.advertiser}}</text>
+          </view>
+          <view class="row-link">跳转：{{item._linkName || item.linkId || '未设置'}}</view>
+        </view>
+      </view>
+
+      <!-- 推荐位：权重条 -->
+      <view class="row-weight" wx:if="{{kind === 'rec'}}">
+        <text class="rw-l">推荐权重</text>
+        <view class="rw-track"><view class="rw-fill" style="width:{{item.weight}}%"></view></view>
+        <text class="rw-v">{{item.weight}}</text>
+      </view>
+
+      <!-- 广告位：数据 -->
+      <block wx:if="{{kind === 'ad'}}">
+        <view class="row-stats">
+          <view class="rs-i"><text class="rs-n">{{item._impText}}</text><text class="rs-l">曝光</text></view>
+          <view class="rs-i"><text class="rs-n">{{item._clkText}}</text><text class="rs-l">点击</text></view>
+          <view class="rs-i"><text class="rs-n">{{item._ctrText}}</text><text class="rs-l">点击率</text></view>
+          <view class="rs-i"><text class="rs-n">{{item._spentText}}</text><text class="rs-l">消耗</text></view>
+        </view>
+        <view class="row-budget">
+          <view class="rb-head">
+            <text class="rb-l">总预算 {{item._budgetText}}</text>
+            <text class="rb-v">已用 {{item._budgetRate}}% · 剩余 {{item._budgetLeftText}}</text>
+          </view>
+          <view class="rb-track"><view class="rb-fill" style="width:{{item._budgetRate}}%"></view></view>
+        </view>
+      </block>
+
+      <view class="row-acts">
+        <view class="act" data-id="{{item.id}}" bindtap="openEdit">编辑</view>
+        <view class="act" data-id="{{item.id}}" bindtap="toggle">{{item.enabled === false ? '恢复投放' : '暂停'}}</view>
+        <view class="act" wx:if="{{kind === 'ad'}}" data-id="{{item.id}}" bindtap="resetStats">重置统计</view>
+        <view class="act danger" data-id="{{item.id}}" bindtap="remove">删除</view>
+      </view>
+    </view>
+
+    <view class="empty" wx:if="{{list.length === 0}}">
+      <view class="empty-ico">📣</view>
+      <view class="empty-t">{{kind === 'ad' ? '暂无广告位投放' : '暂无推荐位配置'}}</view>
+      <view class="empty-s">点击右上角「＋ 新建」开始配置</view>
+    </view>
+  </view>
+
+  <!-- ============ 编辑器 ============ -->
+  <view class="sheet-mask" wx:if="{{editor}}" bindtap="closeEditor"></view>
+  <view class="sheet {{editor ? 'show' : ''}}">
+    <view class="sh-head">
+      <text class="sh-t">{{form.id ? '编辑' : '新建'}}{{kind === 'ad' ? '广告位投放' : '推荐位配置'}}</text>
+      <text class="sh-close" bindtap="closeEditor">×</text>
+    </view>
+
+    <scroll-view scroll-y class="sh-body" wx:if="{{form}}">
+      <!-- 位置 -->
+      <view class="sh-group">
+        <text class="sg-l">投放位置（{{form._slotsText}}）</text>
+        <picker mode="selector" range="{{posOpts}}" value="{{form._posIndex}}" bindchange="onPos">
+          <view class="sg-pick">{{form._posName}} ›</view>
+        </picker>
+      </view>
+
+      <!-- 标题 -->
+      <view class="sh-group">
+        <text class="sg-l">{{kind === 'ad' ? '广告标题' : '推荐位标题'}}</text>
+        <input class="sg-i" placeholder="如：大师手作 · 景德镇" value="{{form.title}}" bindinput="onTitle" />
+      </view>
+
+      <view class="sh-group">
+        <text class="sg-l">副标题 / 描述</text>
+        <input class="sg-i" placeholder="如：柴烧季 · 孤品首发" value="{{form.sub}}" bindinput="onSub" />
+      </view>
+
+      <block wx:if="{{kind === 'ad'}}">
+        <view class="sh-row">
+          <view class="sh-half">
+            <text class="sg-l">按钮文案</text>
+            <input class="sg-i" placeholder="查看详情" value="{{form.cta}}" bindinput="onCta" />
+          </view>
+          <view class="sh-half">
+            <text class="sg-l">广告主</text>
+            <input class="sg-i" placeholder="执瓷平台自营" value="{{form.advertiser}}" bindinput="onAdvertiser" />
+          </view>
+        </view>
+      </block>
+
+      <view class="sh-group">
+        <text class="sg-l">素材图 URL（留空显示底色占位）</text>
+        <input class="sg-i" placeholder="https://..." value="{{form.img}}" bindinput="onImg" />
+      </view>
+
+      <view class="sh-group">
+        <text class="sg-l">主题色</text>
+        <view class="colors">
+          <view class="color {{form.bg === item ? 'on' : ''}}" wx:for="{{colors}}" wx:key="*this"
+                style="background:{{item}}" data-c="{{item}}" bindtap="pickColor"></view>
+        </view>
+      </view>
+
+      <!-- 跳转 -->
+      <view class="sh-row">
+        <view class="sh-half">
+          <text class="sg-l">跳转类型</text>
+          <picker mode="selector" range="{{linkTypeNames}}" value="{{linkTypeIndex}}" bindchange="onLinkType">
+            <view class="sg-pick">{{form._linkTypeText}} ›</view>
+          </picker>
+        </view>
+        <view class="sh-half" wx:if="{{form.linkType !== 'none'}}">
+          <text class="sg-l">跳转目标</text>
+          <picker mode="selector" range="{{linkNames}}" value="{{linkIndex}}" bindchange="onLinkObj">
+            <view class="sg-pick">{{form._linkName}} ›</view>
+          </picker>
+        </view>
+      </view>
+
+      <view class="sh-group" wx:if="{{form.linkType === 'page' && form.linkId === 'search'}}">
+        <text class="sg-l">搜索关键词</text>
+        <input class="sg-i" placeholder="如：柴烧" value="{{form.link}}" bindinput="onLink" />
+      </view>
+
+      <block wx:if="{{kind === 'ad'}}">
+        <view class="sh-row">
+          <view class="sh-half">
+            <text class="sg-l">投放时段</text>
+            <picker mode="selector" range="{{periodNames}}" value="{{periodIndex}}" bindchange="onPeriod">
+              <view class="sg-pick">{{form._periodText}} ›</view>
+            </picker>
+          </view>
+          <view class="sh-half">
+            <text class="sg-l">投放人群</text>
+            <picker mode="selector" range="{{audienceNames}}" value="{{audienceIndex}}" bindchange="onAudience">
+              <view class="sg-pick">{{form._audienceText}} ›</view>
+            </picker>
+          </view>
+        </view>
+
+        <view class="sh-row">
+          <view class="sh-half">
+            <text class="sg-l">开始日期</text>
+            <input class="sg-i" value="{{form.startAt}}" bindinput="onStart" placeholder="2026-09-01" />
+          </view>
+          <view class="sh-half">
+            <text class="sg-l">结束日期</text>
+            <input class="sg-i" value="{{form.endAt}}" bindinput="onEnd" placeholder="2026-12-31" />
+          </view>
+        </view>
+
+        <view class="sh-row">
+          <view class="sh-half">
+            <text class="sg-l">总预算 (元，0=不限)</text>
+            <input class="sg-i" type="number" value="{{form.budget}}" bindinput="onBudget" placeholder="0" />
+          </view>
+          <view class="sh-half">
+            <text class="sg-l">日预算 (元，0=不限)</text>
+            <input class="sg-i" type="number" value="{{form.dailyBudget}}" bindinput="onDailyBudget" placeholder="0" />
+          </view>
+        </view>
+      </block>
+
+      <view class="sh-group" wx:if="{{kind === 'rec'}}">
+        <text class="sg-l">推荐权重（1-100，越高越靠前）</text>
+        <input class="sg-i" type="number" value="{{form.weight}}" bindinput="onWeight" placeholder="80" />
+      </view>
+
+      <view class="sw-row">
+        <text class="sw-l">启用投放</text>
+        <switch checked="{{form.enabled}}" color="#B06550" bindchange="toggleEnabled" />
+      </view>
+
+      <view class="err-inline" wx:if="{{editError}}">{{editError}}</view>
+    </scroll-view>
+
+    <view class="sh-foot">
+      <button class="btn-ghost" bindtap="closeEditor">取消</button>
+      <button class="btn-primary" bindtap="save">保存</button>
+    </view>
+  </view>
+</view>

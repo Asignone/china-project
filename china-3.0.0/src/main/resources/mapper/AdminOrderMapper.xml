@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.admin.mapper.AdminOrderMapper">
+
+    <!--
+      列表与计数共用同一份筛选口径。
+      keyword 同时命中订单号 / 买家编号 / 买家昵称：后台最常见的诉求是"凭用户提供的一串字找单"，
+      但不做全文模糊到 remark 之类不可索引的列，避免全表扫描。
+    -->
+    <sql id="orderWhere">
+        WHERE 1 = 1
+        <if test="status != null">
+            AND o.status = #{status}
+        </if>
+        <if test="keyword != null">
+            AND (o.order_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR u.user_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR u.nickname LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="shopId != null">
+            AND EXISTS (SELECT 1 FROM shop_orders so2 WHERE so2.order_id = o.id AND so2.shop_id = #{shopId})
+        </if>
+        <if test="createdFrom != null">
+            AND o.created_at &gt;= #{createdFrom}
+        </if>
+        <if test="createdTo != null">
+            AND o.created_at &lt; #{createdTo}
+        </if>
+        <if test="riskOnly">
+            AND EXISTS (SELECT 1 FROM order_risk_flag f2
+                         WHERE f2.order_id = o.id AND f2.cleared_at IS NULL)
+        </if>
+    </sql>
+
+    <sql id="orderColumns">
+        o.id, o.order_no, o.status, o.item_count, o.goods_amount, o.coupon_discount_amount,
+        o.shipping_fee, o.payable_amount, o.paid_amount, o.refunded_amount, o.buyer_note,
+        o.receiver_name, o.receiver_province, o.receiver_city, o.receiver_district,
+        o.receiver_detail, o.pay_expire_at, o.created_at, o.paid_at, o.completed_at,
+        o.cancelled_at, o.buyer_user_id,
+        u.user_no AS buyer_user_no, u.nickname AS buyer_nickname,
+        (SELECT GROUP_CONCAT(DISTINCT s.name ORDER BY s.name SEPARATOR ', ')
+           FROM shop_orders so JOIN shop s ON s.id = so.shop_id
+          WHERE so.order_id = o.id) AS shop_names,
+        (SELECT COUNT(*) FROM order_risk_flag f
+          WHERE f.order_id = o.id AND f.cleared_at IS NULL) AS open_flag_count,
+        (SELECT COUNT(*) FROM aftersale_request ar
+          WHERE ar.order_id = o.id
+            AND ar.status IN ('pending', 'agreed', 'inspecting', 'refunding')) AS open_aftersale_count
+    </sql>
+
+    <select id="countOrders" resultType="long">
+        SELECT COUNT(*)
+        FROM orders o
+        JOIN user_account u ON u.id = o.buyer_user_id
+        <include refid="orderWhere"/>
+    </select>
+
+    <select id="selectOrders"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminOrderMapper$OrderRow">
+        SELECT <include refid="orderColumns"/>
+        FROM orders o
+        JOIN user_account u ON u.id = o.buyer_user_id
+        <include refid="orderWhere"/>
+        ORDER BY o.created_at DESC, o.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="selectOrderByNo"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminOrderMapper$OrderRow">
+        SELECT <include refid="orderColumns"/>
+        FROM orders o
+        JOIN user_account u ON u.id = o.buyer_user_id
+        WHERE o.order_no = #{orderNo}
+    </select>
+
+    <select id="selectItems"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminOrderMapper$ItemRow">
+        SELECT i.id, i.shop_order_id, i.product_id, i.product_no_snapshot, i.title_snapshot,
+               i.cover_snapshot, i.shop_name_snapshot, i.unit_price, i.quantity, i.line_amount
+        FROM order_item i
+        JOIN shop_orders so ON so.id = i.shop_order_id
+        WHERE so.order_id = #{orderId}
+        ORDER BY i.id
+    </select>
+
+    <select id="selectShopOrders"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminOrderMapper$ShopOrderRow">
+        SELECT so.id, so.shop_order_no, so.shop_id, s.name AS shop_name, so.status,
+               so.goods_amount, so.discount_amount, so.shipping_fee, so.payable_amount,
+               so.settle_status, so.shipped_at, so.completed_at, so.created_at,
+               (SELECT sh.tracking_no FROM shipment sh
+                 WHERE sh.shop_order_id = so.id
+                 ORDER BY sh.id DESC LIMIT 1) AS tracking_no,
+               (SELECT sh.carrier_name FROM shipment sh
+                 WHERE sh.shop_order_id = so.id
+                 ORDER BY sh.id DESC LIMIT 1) AS carrier_name
+        FROM shop_orders so
+        JOIN shop s ON s.id = so.shop_id
+        WHERE so.order_id = #{orderId}
+        ORDER BY so.id
+    </select>
+
+    <select id="selectLogs"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminOrderMapper$LogRow">
+        SELECT id, from_status, to_status, actor_type, actor_id, note, created_at
+        FROM order_status_log
+        WHERE order_id = #{orderId}
+        ORDER BY created_at, id
+    </select>
+
+    <select id="selectFlags"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminOrderMapper$FlagRow">
+        SELECT id, flag_code, source, created_at, cleared_at
+        FROM order_risk_flag
+        WHERE order_id = #{orderId}
+        ORDER BY created_at DESC, id DESC
+    </select>
+
+    <select id="selectRisk"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminOrderMapper$RiskRow">
+        SELECT risk_level, manual_note, handled_by, handled_at, updated_at
+        FROM order_risk_record
+        WHERE order_id = #{orderId}
+    </select>
+
+    <select id="selectAftersales"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminOrderMapper$AftersaleRow">
+        SELECT aftersale_no, type, status, requested_amount, approved_amount, created_at, resolved_at
+        FROM aftersale_request
+        WHERE order_id = #{orderId}
+        ORDER BY created_at DESC, id DESC
+    </select>
+
+    <select id="selectPayments"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminOrderMapper$PaymentRow">
+        SELECT id, provider, provider_transaction_no, amount, status, paid_at, created_at
+        FROM payment_transaction
+        WHERE order_id = #{orderId}
+        ORDER BY created_at DESC, id DESC
+    </select>
+
+    <select id="selectRefunds"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminOrderMapper$RefundRow">
+        SELECT id, amount, status, reason, refunded_at, created_at
+        FROM refund_transaction
+        WHERE order_id = #{orderId}
+        ORDER BY created_at DESC, id DESC
+    </select>
+
+    <select id="countByStatus"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminOrderMapper$StatusCount">
+        SELECT status, COUNT(*) AS total
+        FROM orders
+        GROUP BY status
+    </select>
+
+    <select id="countOverdueUnpaid" resultType="long">
+        SELECT COUNT(*)
+        FROM orders
+        WHERE status = 'unpaid'
+          AND pay_expire_at IS NOT NULL
+          AND pay_expire_at &lt; #{now}
+    </select>
+
+    <select id="countCreatedSince" resultType="long">
+        SELECT COUNT(*)
+        FROM orders
+        WHERE created_at &gt;= #{since}
+    </select>
+
+    <select id="sumPaidSince" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(paid_amount), 0)
+        FROM orders
+        WHERE paid_at IS NOT NULL
+          AND paid_at &gt;= #{since}
+    </select>
+
+    <select id="countOpenAftersales" resultType="long">
+        SELECT COUNT(*)
+        FROM aftersale_request
+        WHERE status IN ('pending', 'agreed', 'inspecting', 'refunding')
+    </select>
+
+    <select id="countOpenFlags" resultType="long">
+        SELECT COUNT(*)
+        FROM order_risk_flag
+        WHERE cleared_at IS NULL
+    </select>
+
+    <!-- 同单同码唯一键：重复打标等于"重新打开"，保留原始 created_at，不产生第二行 -->
+    <insert id="upsertFlag">
+        INSERT INTO order_risk_flag (order_id, flag_code, source)
+        VALUES (#{orderId}, #{flagCode}, 'manual')
+        ON DUPLICATE KEY UPDATE cleared_at = NULL, source = 'manual'
+    </insert>
+
+    <update id="clearFlag">
+        UPDATE order_risk_flag
+        SET cleared_at = CURRENT_TIMESTAMP(3)
+        WHERE id = #{flagId}
+          AND order_id = #{orderId}
+          AND cleared_at IS NULL
+    </update>
+
+    <select id="selectFlag"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminOrderMapper$FlagRow">
+        SELECT id, flag_code, source, created_at, cleared_at
+        FROM order_risk_flag
+        WHERE id = #{flagId} AND order_id = #{orderId}
+    </select>
+
+    <insert id="upsertRisk">
+        INSERT INTO order_risk_record (order_id, risk_level, manual_note, handled_by, handled_at)
+        VALUES (#{orderId}, #{riskLevel}, #{manualNote}, #{handledBy}, CURRENT_TIMESTAMP(3))
+        ON DUPLICATE KEY UPDATE risk_level = VALUES(risk_level),
+                                manual_note = VALUES(manual_note),
+                                handled_by = VALUES(handled_by),
+                                handled_at = VALUES(handled_at)
+    </insert>
+
+</mapper>

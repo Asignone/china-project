@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.product.mapper.ProductQueryMapper">
+
+    <!-- 作品基础列：作品 + 店铺 + 店主 + 四类类目 -->
+    <sql id="baseColumns">
+        p.id,
+        p.product_no,
+        p.shop_id,
+        p.title,
+        p.description,
+        p.price,
+        p.original_price,
+        p.theme_color_from,
+        p.theme_color_to,
+        p.stock_mode,
+        p.inventory,
+        p.sales_count,
+        p.status,
+        p.size_note,
+        p.published_at,
+        p.created_at,
+        c_scene.category_code  AS scene_code,
+        c_craft.category_code  AS craft_code,
+        c_sub.name             AS craft_sub_name,
+        c_region.category_code AS region_code,
+        c_region.name          AS region_name,
+        s.shop_no,
+        s.name                 AS shop_name,
+        s.level_code,
+        s.city                 AS shop_city,
+        s.intro                AS shop_intro,
+        s.fans_count,
+        s.founded_year,
+        s.years_in_business,
+        s.good_rate,
+        u.nickname             AS artisan_name,
+        (SELECT pm.object_key FROM product_media pm
+          WHERE pm.product_id = p.id AND pm.media_role = 'cover'
+          ORDER BY pm.sort_no, pm.id LIMIT 1) AS cover_key
+    </sql>
+
+    <sql id="baseFrom">
+        FROM product p
+        JOIN shop s ON s.id = p.shop_id AND s.deleted_at IS NULL
+        LEFT JOIN user_account u ON u.id = s.owner_user_id AND u.deleted_at IS NULL
+        LEFT JOIN catalog_category c_scene ON c_scene.id = p.scene_id
+        LEFT JOIN catalog_category c_craft ON c_craft.id = p.craft_id
+        LEFT JOIN catalog_category c_sub ON c_sub.id = p.craft_sub_id
+        LEFT JOIN catalog_category c_region ON c_region.id = p.region_id
+    </sql>
+
+    <!--
+      R19 测试数据隔离（列表）：**恒排除**测试店铺作品，不受 CONTENT_ALLOW_TEST_DIRECT_ACCESS 影响。
+      条件落在共享片段 listWhere，selectPage 与 countPage 必然一致，不会出现"列表没有、总数多算"。
+    -->
+    <sql id="listWhere">
+        WHERE p.deleted_at IS NULL
+          AND p.status = 'on_sale'
+          AND s.is_test = 0
+        <if test="q.scene != null">
+            AND c_scene.category_code = #{q.scene}
+        </if>
+        <if test="q.craft != null">
+            AND c_craft.category_code = #{q.craft}
+        </if>
+        <if test="q.craftSub != null">
+            AND c_sub.name = #{q.craftSub}
+        </if>
+        <if test="q.region != null">
+            AND c_region.category_code = #{q.region}
+        </if>
+        <if test="q.vessel != null">
+            AND EXISTS (
+                SELECT 1 FROM product_vessel pv
+                JOIN catalog_category vc ON vc.id = pv.category_id
+                WHERE pv.product_id = p.id AND vc.name = #{q.vessel}
+            )
+        </if>
+        <if test="q.shopId != null">
+            AND p.shop_id = #{q.shopId}
+        </if>
+        <if test="q.shopNo != null">
+            AND s.shop_no = #{q.shopNo}
+        </if>
+        <if test="q.keyword != null">
+            AND (
+                p.title LIKE CONCAT('%', #{q.keyword}, '%')
+                OR s.name LIKE CONCAT('%', #{q.keyword}, '%')
+                OR u.nickname LIKE CONCAT('%', #{q.keyword}, '%')
+                OR c_sub.name LIKE CONCAT('%', #{q.keyword}, '%')
+                OR EXISTS (
+                    SELECT 1 FROM product_tag pt
+                    JOIN catalog_tag ct ON ct.id = pt.tag_id
+                    WHERE pt.product_id = p.id AND ct.name LIKE CONCAT('%', #{q.keyword}, '%')
+                )
+                OR EXISTS (
+                    SELECT 1 FROM product_vessel pv2
+                    JOIN catalog_category vc2 ON vc2.id = pv2.category_id
+                    WHERE pv2.product_id = p.id AND vc2.name LIKE CONCAT('%', #{q.keyword}, '%')
+                )
+            )
+        </if>
+    </sql>
+
+    <select id="selectPage"
+            resultType="com.zhichi.zhichibackend.module.product.mapper.ProductQueryMapper$ProductRow">
+        SELECT <include refid="baseColumns"/>
+        <include refid="baseFrom"/>
+        <include refid="listWhere"/>
+        <choose>
+            <when test='q.sort == "newest"'>ORDER BY p.created_at DESC, p.id DESC</when>
+            <when test='q.sort == "priceAsc"'>ORDER BY p.price ASC, p.id ASC</when>
+            <when test='q.sort == "priceDesc"'>ORDER BY p.price DESC, p.id ASC</when>
+            <otherwise>ORDER BY p.id ASC</otherwise>
+        </choose>
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*)
+        <include refid="baseFrom"/>
+        <include refid="listWhere"/>
+    </select>
+
+    <!--
+      详情：默认排除测试店铺作品；仅当 includeTest=true（dev 直访开关）时才放行。
+      隔离条件放在 SQL 层，客户端无法通过任何请求参数绕过（开关值由服务端配置决定）。
+      上下架状态仍由 Service 判定（沿用既有 410 语义），此处不改动。
+    -->
+    <select id="selectDetail"
+            resultType="com.zhichi.zhichibackend.module.product.mapper.ProductQueryMapper$ProductRow">
+        SELECT <include refid="baseColumns"/>
+        <include refid="baseFrom"/>
+        WHERE p.deleted_at IS NULL AND p.id = #{id}
+        <if test="!includeTest">
+            AND s.is_test = 0
+        </if>
+    </select>
+
+    <!-- 相似推荐：同场景 3 分、同工艺 2 分，再按等级与价格兜底排序 -->
+    <select id="selectSimilar"
+            resultType="com.zhichi.zhichibackend.module.product.mapper.ProductQueryMapper$ProductRow">
+        SELECT <include refid="baseColumns"/>,
+        (
+        <choose>
+            <when test="(sceneIds != null and sceneIds.size() > 0) or (craftIds != null and craftIds.size() > 0)">
+                (
+                <choose>
+                    <when test="sceneIds != null and sceneIds.size() > 0">
+                        CASE WHEN p.scene_id IN
+                        <foreach collection="sceneIds" item="sid" open="(" separator="," close=")">#{sid}</foreach>
+                        THEN 3 ELSE 0 END
+                    </when>
+                    <otherwise>0</otherwise>
+                </choose>
+                )
+                +
+                (
+                <choose>
+                    <when test="craftIds != null and craftIds.size() > 0">
+                        CASE WHEN p.craft_id IN
+                        <foreach collection="craftIds" item="cid" open="(" separator="," close=")">#{cid}</foreach>
+                        THEN 2 ELSE 0 END
+                    </when>
+                    <otherwise>0</otherwise>
+                </choose>
+                )
+                + (CASE WHEN s.level_code = 'master' THEN 1 ELSE 0 END)
+            </when>
+            <otherwise>
+                (CASE s.level_code WHEN 'master' THEN 3 WHEN 'premium' THEN 2 ELSE 1 END)
+            </otherwise>
+        </choose>
+        ) AS score
+        <include refid="baseFrom"/>
+        WHERE p.deleted_at IS NULL AND p.status = 'on_sale'
+        <if test="!includeTest">
+            AND s.is_test = 0
+        </if>
+        <if test="excludeIds != null and excludeIds.size() > 0">
+            AND p.id NOT IN
+            <foreach collection="excludeIds" item="eid" open="(" separator="," close=")">#{eid}</foreach>
+        </if>
+        ORDER BY score DESC, p.price DESC, p.id ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectSceneCraftByIds"
+            resultType="com.zhichi.zhichibackend.module.product.mapper.ProductQueryMapper$IdPairRow">
+        SELECT p.id, p.scene_id, p.craft_id
+        FROM product p
+        WHERE p.deleted_at IS NULL AND p.id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <!--
+      按 id 批量回填（收藏 / 购物车）。与列表同口径：恒排除测试店铺与软删作品；
+      但**不过滤** status —— 下架作品仍要出现在收藏夹里，只是不可购买。
+    -->
+    <select id="selectByIds"
+            resultType="com.zhichi.zhichibackend.module.product.mapper.ProductQueryMapper$ProductRow">
+        SELECT <include refid="baseColumns"/>
+        <include refid="baseFrom"/>
+        WHERE p.deleted_at IS NULL
+          AND s.is_test = 0
+          AND p.id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <select id="selectMedia"
+            resultType="com.zhichi.zhichibackend.module.product.mapper.ProductQueryMapper$MediaRow">
+        SELECT pm.product_id, pm.media_type, pm.media_role, pm.object_key,
+               pm.poster_key, pm.duration_seconds, pm.sort_no
+        FROM product_media pm
+        WHERE pm.product_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        <if test="roles != null and roles.size() > 0">
+            AND pm.media_role IN
+            <foreach collection="roles" item="role" open="(" separator="," close=")">#{role}</foreach>
+        </if>
+        ORDER BY pm.product_id, pm.sort_no, pm.id
+    </select>
+
+    <select id="selectTags"
+            resultType="com.zhichi.zhichibackend.module.product.mapper.ProductQueryMapper$TagRow">
+        SELECT pt.product_id, ct.name
+        FROM product_tag pt
+        JOIN catalog_tag ct ON ct.id = pt.tag_id AND ct.enabled = 1
+        WHERE pt.product_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY pt.product_id, ct.sort_no, ct.id
+    </select>
+
+    <select id="selectVessels"
+            resultType="com.zhichi.zhichibackend.module.product.mapper.ProductQueryMapper$VesselRow">
+        SELECT pv.product_id, cc.name
+        FROM product_vessel pv
+        JOIN catalog_category cc ON cc.id = pv.category_id
+        WHERE pv.product_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY pv.product_id, cc.sort_no, cc.id
+    </select>
+
+    <select id="selectAttributes"
+            resultType="com.zhichi.zhichibackend.module.product.mapper.ProductQueryMapper$AttrRow">
+        SELECT pa.product_id, pa.attribute_group, pa.attribute_name, pa.attribute_value
+        FROM product_attribute pa
+        WHERE pa.product_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY pa.product_id, pa.attribute_group, pa.sort_no, pa.id
+    </select>
+
+</mapper>

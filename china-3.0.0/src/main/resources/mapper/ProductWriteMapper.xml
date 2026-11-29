@@ -1,0 +1,381 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.product.mapper.ProductWriteMapper">
+
+    <!-- ============================================================
+         管理端读
+         ============================================================ -->
+
+    <sql id="manageColumns">
+        p.id,
+        p.product_no,
+        p.shop_id,
+        s.shop_no,
+        s.name                 AS shop_name,
+        p.title,
+        p.description,
+        p.price,
+        p.original_price,
+        p.theme_color_from,
+        p.theme_color_to,
+        p.stock_mode,
+        p.inventory,
+        p.sales_count,
+        p.status,
+        p.size_note,
+        p.published_at,
+        p.created_at,
+        p.updated_at,
+        c_scene.category_code  AS scene_code,
+        c_scene.name           AS scene_name,
+        c_craft.category_code  AS craft_code,
+        c_craft.name           AS craft_name,
+        c_sub.name             AS craft_sub_name,
+        c_region.category_code AS region_code,
+        c_region.name          AS region_name,
+        <!--
+          驳回原因与提交时间都取自审核流水，而不是给 product 加列：
+          驳回是"某一次审核事件"的属性，落流水才能保留被驳回几次、每次的原因。
+          标量子查询走 idx_product_created(product_id, created_at)，每行一次索引定位。
+        -->
+        (SELECT l.note
+           FROM product_review_status_log l
+          WHERE l.product_id = p.id
+            AND l.to_status = 'rejected'
+          ORDER BY l.created_at DESC, l.id DESC
+          LIMIT 1)             AS reject_reason,
+        (SELECT l.created_at
+           FROM product_review_status_log l
+          WHERE l.product_id = p.id
+            AND l.to_status = 'pending'
+          ORDER BY l.created_at DESC, l.id DESC
+          LIMIT 1)             AS submitted_at
+    </sql>
+
+    <sql id="manageFrom">
+        FROM product p
+        JOIN shop s ON s.id = p.shop_id
+        LEFT JOIN catalog_category c_scene ON c_scene.id = p.scene_id
+        LEFT JOIN catalog_category c_craft ON c_craft.id = p.craft_id
+        LEFT JOIN catalog_category c_sub ON c_sub.id = p.craft_sub_id
+        LEFT JOIN catalog_category c_region ON c_region.id = p.region_id
+    </sql>
+
+    <!--
+      管理端列表：只按 shop_id 收口，调用方已在服务层做完成员校验。
+      与 C 端列表的关键差别：**不**按 status='on_sale' 过滤、**不**排除 is_test——
+      店主必须能在后台看到自己的草稿、待审、下架作品以及测试店作品。
+    -->
+    <sql id="manageWhere">
+        WHERE p.deleted_at IS NULL
+          AND p.shop_id = #{shopId}
+        <if test="status != null">
+            AND p.status = #{status}
+        </if>
+        <if test="keyword != null">
+            AND (p.title LIKE CONCAT('%', #{keyword}, '%')
+                 OR p.product_no LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+    </sql>
+
+    <select id="selectManagePage"
+            resultType="com.zhichi.zhichibackend.module.product.mapper.ProductWriteMapper$ManageRow">
+        SELECT <include refid="manageColumns"/>
+        <include refid="manageFrom"/>
+        <include refid="manageWhere"/>
+        ORDER BY p.updated_at DESC, p.id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="countManage" resultType="long">
+        SELECT COUNT(*)
+        FROM product p
+        <include refid="manageWhere"/>
+    </select>
+
+    <select id="selectManageDetail"
+            resultType="com.zhichi.zhichibackend.module.product.mapper.ProductWriteMapper$ManageRow">
+        SELECT <include refid="manageColumns"/>
+        <include refid="manageFrom"/>
+        WHERE p.id = #{id}
+          AND p.deleted_at IS NULL
+    </select>
+
+    <!-- ============================================================
+         平台审核端读（P3）
+         ============================================================ -->
+
+    <!--
+      审核队列：**跨店铺**，这是与商家端列表最关键的区别。
+      管理员不属于任何店铺，不能用 shop_id 收口；店铺只作为可选筛选条件。
+      deleted_at 仍要排除：软删作品不该出现在审核队列里。
+    -->
+    <sql id="auditWhere">
+        WHERE p.deleted_at IS NULL
+        <if test="status != null">
+            AND p.status = #{status}
+        </if>
+        <if test="shopId != null">
+            AND p.shop_id = #{shopId}
+        </if>
+        <if test="keyword != null">
+            AND (p.title LIKE CONCAT('%', #{keyword}, '%')
+                 OR p.product_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR s.name LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+    </sql>
+
+    <select id="selectAuditPage"
+            resultType="com.zhichi.zhichibackend.module.product.mapper.ProductWriteMapper$ManageRow">
+        SELECT <include refid="manageColumns"/>
+        <include refid="manageFrom"/>
+        <include refid="auditWhere"/>
+        ORDER BY p.updated_at DESC, p.id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <!-- 计数必须带 manageFrom：keyword 会匹配 s.name（店铺名） -->
+    <select id="countAudit" resultType="long">
+        SELECT COUNT(*)
+        <include refid="manageFrom"/>
+        <include refid="auditWhere"/>
+    </select>
+
+    <select id="selectStatusLogs"
+            resultType="com.zhichi.zhichibackend.module.product.mapper.ProductWriteMapper$StatusLogRow">
+        SELECT l.id, l.actor_user_id, l.from_status, l.to_status, l.note, l.created_at
+        FROM product_review_status_log l
+        WHERE l.product_id = #{productId}
+        ORDER BY l.created_at DESC, l.id DESC
+        LIMIT 50
+    </select>
+
+    <select id="selectShopId" resultType="long">
+        SELECT p.shop_id
+        FROM product p
+        JOIN shop s ON s.id = p.shop_id AND s.deleted_at IS NULL
+        WHERE p.id = #{id}
+          AND p.deleted_at IS NULL
+    </select>
+
+    <select id="selectShopIdByNo" resultType="long">
+        SELECT id FROM shop WHERE shop_no = #{shopNo} AND deleted_at IS NULL
+    </select>
+
+    <!--
+      状态流转前加行锁：并发双击"提交审核"必须只有一个成功，
+      否则会出现两条 pending 流水、或 off_shelf 与 pending 交错。
+    -->
+    <select id="selectForUpdate"
+            resultType="com.zhichi.zhichibackend.module.product.mapper.ProductWriteMapper$StatusRow">
+        SELECT p.id, p.shop_id, p.status, p.published_at, p.product_no
+        FROM product p
+        WHERE p.id = #{id}
+          AND p.deleted_at IS NULL
+        FOR UPDATE
+    </select>
+
+    <!-- ============================================================
+         写：product 主表
+         ============================================================ -->
+
+    <insert id="insertProduct" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO product (
+            product_no, shop_id, title, description,
+            scene_id, craft_id, craft_sub_id, region_id,
+            price, original_price, theme_color_from, theme_color_to,
+            stock_mode, inventory, status, size_note
+        ) VALUES (
+            #{productNo}, #{shopId}, #{title}, #{description},
+            #{sceneId}, #{craftId}, #{craftSubId}, #{regionId},
+            #{price}, #{originalPrice},
+            <choose><when test="themeColorFrom != null">#{themeColorFrom}</when><otherwise>''</otherwise></choose>,
+            <choose><when test="themeColorTo != null">#{themeColorTo}</when><otherwise>''</otherwise></choose>,
+            #{stockMode}, #{inventory}, #{status}, #{sizeNote}
+        )
+    </insert>
+
+    <!-- 编号依赖自增主键，故先插入再回填：product_no 有唯一索引，回填是幂等 UPDATE -->
+    <update id="updateProductNo">
+        UPDATE product SET product_no = #{productNo} WHERE id = #{id}
+    </update>
+
+    <update id="updateBasic">
+        UPDATE product
+        <set>
+            <if test="u.title != null">title = #{u.title},</if>
+            <if test="u.description != null">description = #{u.description},</if>
+            <if test="u.sceneId != null">scene_id = #{u.sceneId},</if>
+            <if test="u.craftId != null">craft_id = #{u.craftId},</if>
+            <if test="u.craftSubProvided">craft_sub_id = #{u.craftSubId},</if>
+            <if test="u.regionProvided">region_id = #{u.regionId},</if>
+            <if test="u.price != null">price = #{u.price},</if>
+            <if test="u.originalPriceProvided">original_price = #{u.originalPrice},</if>
+            <if test="u.themeColorFrom != null">theme_color_from = #{u.themeColorFrom},</if>
+            <if test="u.themeColorTo != null">theme_color_to = #{u.themeColorTo},</if>
+            <if test="u.stockMode != null">stock_mode = #{u.stockMode},</if>
+            <if test="u.inventory != null">inventory = #{u.inventory},</if>
+            <if test="u.sizeNote != null">size_note = #{u.sizeNote},</if>
+        </set>
+        WHERE id = #{u.id}
+          AND deleted_at IS NULL
+    </update>
+
+    <!--
+      published_at 只在"首次上架"时补齐；已在库中的上架时间保持不变，
+      否则每次下架再上架都会把"上架时间"冲成今天，C 端排序与店铺作品时间线会漂移。
+    -->
+    <update id="updateStatus">
+        UPDATE product
+        SET status = #{status},
+        <if test="fillPublished">
+            published_at = COALESCE(published_at, #{publishedAt}),
+        </if>
+        updated_at = CURRENT_TIMESTAMP(3)
+        WHERE id = #{id}
+          AND deleted_at IS NULL
+    </update>
+
+    <!--
+      审核专用：`AND status = #{from}` 是并发审核的最后一道闸。
+      两个管理员同时点"通过"时，第二个只影响 0 行 → 调用方返回 409，
+      不会把已通过的再"通过"一次，也不会覆盖别人刚做的驳回。
+    -->
+    <update id="updateStatusFrom">
+        UPDATE product
+        SET status = #{to},
+        <if test="fillPublished">
+            published_at = COALESCE(published_at, #{publishedAt}),
+        </if>
+        updated_at = CURRENT_TIMESTAMP(3)
+        WHERE id = #{id}
+          AND status = #{from}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="softDelete">
+        UPDATE product
+        SET deleted_at = CURRENT_TIMESTAMP(3)
+        WHERE id = #{id}
+          AND deleted_at IS NULL
+    </update>
+
+    <!-- ============================================================
+         写：媒体 / 属性 / 器形 / 标签 / 流水
+         ============================================================ -->
+
+    <select id="selectMedia"
+            resultType="com.zhichi.zhichibackend.module.product.mapper.ProductWriteMapper$MediaRow">
+        SELECT id, media_role, object_key, poster_key, duration_seconds, sort_no
+        FROM product_media
+        WHERE product_id = #{productId}
+        ORDER BY sort_no, id
+    </select>
+
+    <delete id="deleteMediaByRoles">
+        DELETE FROM product_media
+        WHERE product_id = #{productId}
+          AND media_role IN
+        <foreach collection="roles" item="role" open="(" separator="," close=")">#{role}</foreach>
+    </delete>
+
+    <insert id="insertMedia">
+        INSERT INTO product_media (product_id, media_type, media_role, object_key, poster_key, duration_seconds, sort_no)
+        VALUES (#{productId}, #{mediaType}, #{mediaRole}, #{objectKey}, #{posterKey}, #{durationSeconds}, #{sortNo})
+    </insert>
+
+    <select id="selectAttributes"
+            resultType="com.zhichi.zhichibackend.module.product.mapper.ProductWriteMapper$AttrRow">
+        SELECT attribute_group, attribute_name, attribute_value, sort_no
+        FROM product_attribute
+        WHERE product_id = #{productId}
+        ORDER BY attribute_group, sort_no, id
+    </select>
+
+    <delete id="deleteAttributes">
+        DELETE FROM product_attribute WHERE product_id = #{productId}
+    </delete>
+
+    <insert id="insertAttribute">
+        INSERT INTO product_attribute (product_id, attribute_group, attribute_name, attribute_value, sort_no)
+        VALUES (#{productId}, #{attributeGroup}, #{attributeName}, #{attributeValue}, #{sortNo})
+    </insert>
+
+    <select id="selectVessels"
+            resultType="com.zhichi.zhichibackend.module.product.mapper.ProductWriteMapper$VesselRow">
+        SELECT cc.name
+        FROM product_vessel pv
+        JOIN catalog_category cc ON cc.id = pv.category_id
+        WHERE pv.product_id = #{productId}
+        ORDER BY pv.id
+    </select>
+
+    <delete id="deleteVessels">
+        DELETE FROM product_vessel WHERE product_id = #{productId}
+    </delete>
+
+    <insert id="insertVessel">
+        INSERT INTO product_vessel (product_id, category_id) VALUES (#{productId}, #{categoryId})
+    </insert>
+
+    <select id="selectTags"
+            resultType="com.zhichi.zhichibackend.module.product.mapper.ProductWriteMapper$TagRow">
+        SELECT ct.name
+        FROM product_tag pt
+        JOIN catalog_tag ct ON ct.id = pt.tag_id
+        WHERE pt.product_id = #{productId}
+        ORDER BY ct.sort_no, ct.id
+    </select>
+
+    <delete id="deleteTags">
+        DELETE FROM product_tag WHERE product_id = #{productId}
+    </delete>
+
+    <insert id="insertTag">
+        INSERT INTO product_tag (product_id, tag_id) VALUES (#{productId}, #{tagId})
+    </insert>
+
+    <!-- 审核流水：P2 只写"商家侧"流转（提交审核 / 上下架 / 编辑回退）；P3 审批写入同表 -->
+    <insert id="insertStatusLog">
+        INSERT INTO product_review_status_log (product_id, actor_user_id, from_status, to_status, note)
+        VALUES (#{productId}, #{actorUserId}, #{fromStatus}, #{toStatus}, #{note})
+    </insert>
+
+    <!-- ============================================================
+         字典解析
+         ============================================================ -->
+
+    <select id="selectCategoryIdByCode" resultType="long">
+        SELECT id FROM catalog_category
+        WHERE category_type = #{type}
+          AND category_code = #{code}
+          AND enabled = 1
+        LIMIT 1
+    </select>
+
+    <select id="selectCategoryIdByName" resultType="long">
+        SELECT id FROM catalog_category
+        WHERE category_type = #{type}
+          AND name = #{name}
+          AND enabled = 1
+        LIMIT 1
+    </select>
+
+    <!-- 工艺细分挂在 craft 下：同名细分可能在多个工艺下重复，必须带父级 code 定位 -->
+    <select id="selectCraftSubId" resultType="long">
+        SELECT sub.id
+        FROM catalog_category sub
+        JOIN catalog_category p ON p.id = sub.parent_id
+        WHERE sub.category_type = 'craft_sub'
+          AND sub.name = #{name}
+          AND sub.enabled = 1
+          AND p.category_code = #{craftCode}
+        LIMIT 1
+    </select>
+
+    <select id="selectTagIdByName" resultType="long">
+        SELECT id FROM catalog_tag WHERE name = #{name} AND enabled = 1 LIMIT 1
+    </select>
+
+</mapper>

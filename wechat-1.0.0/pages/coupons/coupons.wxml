@@ -1,0 +1,74 @@
+<!-- pages/coupons/coupons.wxml — 我的优惠券 -->
+<view class="page">
+
+  <!-- 顶部 Tab -->
+  <view class="tabs">
+    <view class="tab {{tab === item.key ? 'on' : ''}}" wx:for="{{tabs}}" wx:key="key"
+          data-k="{{item.key}}" bindtap="switchTab">
+      <text class="t-l">{{item.label}}</text>
+      <text wx:if="{{counts[item.key]}}" class="t-n">{{counts[item.key]}}</text>
+    </view>
+  </view>
+
+  <!-- 结算页选券提示 -->
+  <view class="pick-tip" wx:if="{{from === 'checkout'}}">选择一张券用于本单，返回结算页后自动抵扣</view>
+
+  <!-- 列表 -->
+  <view class="list">
+    <block wx:for="{{list}}" wx:key="id">
+      <view class="coupon {{item._status === 'used' ? 'is-used' : ''}} {{item._status === 'expired' ? 'is-expired' : ''}}">
+
+        <!-- 左侧：金额/折扣 -->
+        <view class="cp-left">
+          <view class="face">{{item._face}}</view>
+          <view class="th" wx:if="{{item._threshold}}">满 {{item._threshold}} 可用</view>
+          <view class="th" wx:else>无门槛</view>
+          <view class="type">{{item._typeText}}</view>
+        </view>
+
+        <!-- 右侧：信息 -->
+        <view class="cp-right">
+          <view class="cp-n">{{item._name}}</view>
+          <view class="cp-scene">{{item._sceneText}}</view>
+          <view class="cp-time">有效期 {{item._startText}} ~ {{item._endText}}</view>
+          <view class="cp-note" wx:if="{{item._note}}">{{item._note}}</view>
+
+          <view class="cp-foot">
+              <view class="cp-meta" wx:if="{{tab === 'available'}}">
+                <text wx:if="{{item._total}}">已领 {{item._claimed}}/{{item._total}}</text>
+                <text wx:else>领取后立即可用</text>
+              </view>
+              <view class="cp-meta" wx:elif="{{tab === 'used'}}">已用于订单 {{item.usedOrderNo}}</view>
+              <view class="cp-meta" wx:elif="{{tab === 'expired'}}">已过期</view>
+              <view class="cp-meta" wx:else>每人限领 {{item._perUser}} 张</view>
+
+              <view class="cp-act" wx:if="{{tab === 'available' && item._enabled}}">
+                <button class="btn-claim" data-id="{{item.id}}" bindtap="claim">立即领取</button>
+              </view>
+              <view class="cp-act" wx:elif="{{tab === 'unused' && from === 'checkout'}}">
+                <button class="btn-claim" data-id="{{item.id}}" bindtap="pickForOrder">选择本券</button>
+              </view>
+              <view class="cp-act" wx:elif="{{tab === 'unused'}}">
+                <button class="btn-go" bindtap="goCheckout">去使用</button>
+              </view>
+              <view class="cp-act used-tag" wx:elif="{{tab === 'used'}}">已使用</view>
+              <view class="cp-act used-tag" wx:else>已过期</view>
+            </view>
+        </view>
+
+        <!-- 装饰：用过的券打上"已使用"印章 -->
+        <view wx:if="{{tab === 'used'}}" class="stamp">已使用</view>
+        <view wx:if="{{tab === 'expired'}}" class="stamp dim">已过期</view>
+      </view>
+    </block>
+
+    <!-- 空态 -->
+    <view class="empty" wx:if="{{list.length === 0}}">
+      <view class="empty-ico">🎟</view>
+      <view class="empty-t">{{emptyText}}</view>
+      <view class="empty-s">领取平台优惠券，下单立享减免</view>
+    </view>
+  </view>
+
+  <view class="foot">— 执瓷 · 平台优惠券 · 领取后下单立享减免 —</view>
+</view>

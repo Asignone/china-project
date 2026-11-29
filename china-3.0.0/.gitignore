@@ -1,0 +1,46 @@
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### 本地环境变量（数据库口令等，禁止入库） ###
+.env
+.env.local
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### 本地上传文件（媒体存储，禁止入库） ###
+var/
+
+### Agent 内部记忆（跨会话工作记录，属于工具状态而非项目资产） ###
+# 为什么忽略：这些文件记录"某次会话怎么做的"，不是项目交付物；
+# 入库会把个人工作流水混进代码历史，且每次会话都会产生新的未跟踪文件。
+# 注意：项目级事实沉淀在 README.md 与 docs/01-接口契约.md。
+.workbuddy/
+.workbuddy-ai/

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  发货单与轨迹（P0-1）。
+  只读：轨迹写入走物流服务商接入专项，这里不提供任何 INSERT。
+  关系：orders.id -> shop_orders.order_id -> shipment.shop_order_id -> shipment_track.shipment_id
+-->
+<mapper namespace="com.zhichi.zhichibackend.module.order.mapper.ShipmentMapper">
+
+    <select id="selectByOrderId"
+            resultType="com.zhichi.zhichibackend.module.order.mapper.ShipmentMapper$ShipmentRow">
+        SELECT sh.id, sh.shop_order_id AS shopOrderId, so.shop_id AS shopId,
+               s.name AS shopName, sh.carrier_code AS carrierCode,
+               sh.carrier_name AS carrierName, sh.tracking_no AS trackingNo,
+               sh.status, sh.shipped_at AS shippedAt, sh.signed_at AS signedAt,
+               sh.created_at AS createdAt
+        FROM shipment sh
+        JOIN shop_orders so ON so.id = sh.shop_order_id
+        JOIN shop s ON s.id = so.shop_id
+        WHERE so.order_id = #{orderId}
+        ORDER BY sh.id
+    </select>
+
+    <select id="selectTracksByShipmentIds"
+            resultType="com.zhichi.zhichibackend.module.order.mapper.ShipmentMapper$TrackRow">
+        SELECT id, shipment_id AS shipmentId, event_code AS eventCode,
+               description, occurred_at AS occurredAt
+        FROM shipment_track
+        WHERE shipment_id IN
+        <foreach collection="shipmentIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        ORDER BY shipment_id, occurred_at, id
+    </select>
+
+</mapper>

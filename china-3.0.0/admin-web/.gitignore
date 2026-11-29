@@ -1,0 +1,21 @@
+# ---------- admin-web 本地/构建产物（禁止入库） ----------
+node_modules/
+dist/
+dist-ssr/
+coverage/
+.vite/
+*.local
+
+# 本地覆盖配置（不放真实密钥）
+.env.local
+.env.*.local
+
+# 真实环境配置不入库，只保留 *.example 模板
+# 为什么：这个文件里写的是"某个客户/某台机器"的接口地址，
+# 入库后容易与别人的部署互相覆盖；模板（.env.example）才是共享的。
+.env.production
+
+# 编辑器与系统
+.DS_Store
+Thumbs.db
+*.log

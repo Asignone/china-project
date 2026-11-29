@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  购物车。
+  两条不变量写在 SQL 层：
+    1) 所有行级写操作都同时带 cart_id 与行 id，cart_id 由"当前身份"解析而来 → 不可能改到别人的车；
+    2) 展示价格一律取 product.price 实时值，购物车表不存价格快照（表结构也没有价格列），
+       因此不存在"前端传价格 / 旧快照价格参与合计"的入口。
+-->
+<mapper namespace="com.zhichi.zhichibackend.module.cart.mapper.CartMapper">
+
+    <select id="selectCartIdByUser" resultType="java.lang.Long">
+        SELECT c.id
+        FROM user_cart c
+        WHERE c.user_id = #{userId}
+        LIMIT 1
+    </select>
+
+    <insert id="insertCart">
+        INSERT IGNORE INTO user_cart (user_id) VALUES (#{userId})
+    </insert>
+
+    <select id="selectItems" resultType="com.zhichi.zhichibackend.module.cart.mapper.CartMapper$CartItemRow">
+        SELECT ci.id,
+               ci.product_id,
+               ci.quantity,
+               ci.selected,
+               p.title,
+               p.price,
+               p.theme_color_from,
+               p.theme_color_to,
+               p.stock_mode,
+               p.inventory,
+               p.status          AS product_status,
+               p.deleted_at      AS product_deleted_at,
+               s.shop_no,
+               s.level_code,
+               u.nickname        AS artisan_name,
+               (SELECT pm.object_key FROM product_media pm
+                 WHERE pm.product_id = p.id AND pm.media_role = 'cover'
+                 ORDER BY pm.sort_no, pm.id LIMIT 1) AS cover_key
+        FROM user_cart_item ci
+        LEFT JOIN product p ON p.id = ci.product_id
+        LEFT JOIN shop s ON s.id = p.shop_id AND s.deleted_at IS NULL
+        LEFT JOIN user_account u ON u.id = s.owner_user_id AND u.deleted_at IS NULL
+        WHERE ci.cart_id = #{cartId}
+        ORDER BY ci.id
+    </select>
+
+    <select id="selectItemIds" resultType="java.lang.Long">
+        SELECT ci.id FROM user_cart_item ci WHERE ci.cart_id = #{cartId} ORDER BY ci.id
+    </select>
+
+    <select id="selectItem" resultType="com.zhichi.zhichibackend.module.cart.mapper.CartMapper$CartItemRow">
+        SELECT ci.id,
+               ci.product_id,
+               ci.quantity,
+               ci.selected,
+               p.title,
+               p.price,
+               p.theme_color_from,
+               p.theme_color_to,
+               p.stock_mode,
+               p.inventory,
+               p.status          AS product_status,
+               p.deleted_at      AS product_deleted_at,
+               s.shop_no,
+               s.level_code,
+               u.nickname        AS artisan_name,
+               (SELECT pm.object_key FROM product_media pm
+                 WHERE pm.product_id = p.id AND pm.media_role = 'cover'
+                 ORDER BY pm.sort_no, pm.id LIMIT 1) AS cover_key
+        FROM user_cart_item ci
+        LEFT JOIN product p ON p.id = ci.product_id
+        LEFT JOIN shop s ON s.id = p.shop_id AND s.deleted_at IS NULL
+        LEFT JOIN user_account u ON u.id = s.owner_user_id AND u.deleted_at IS NULL
+        WHERE ci.cart_id = #{cartId}
+          AND ci.id = #{itemId}
+    </select>
+
+    <select id="selectItemIdByProduct" resultType="java.lang.Long">
+        SELECT ci.id
+        FROM user_cart_item ci
+        WHERE ci.cart_id = #{cartId}
+          AND ci.product_id = #{productId}
+        LIMIT 1
+    </select>
+
+    <insert id="insertItem">
+        INSERT INTO user_cart_item (cart_id, product_id, quantity, selected)
+        VALUES (#{cartId}, #{productId}, #{quantity}, #{selected})
+    </insert>
+
+    <update id="updateItem">
+        UPDATE user_cart_item
+        SET quantity = #{quantity},
+            selected = #{selected}
+        WHERE id = #{itemId}
+          AND cart_id = #{cartId}
+    </update>
+
+    <delete id="deleteItem">
+        DELETE FROM user_cart_item
+        WHERE id = #{itemId}
+          AND cart_id = #{cartId}
+    </delete>
+
+    <delete id="deleteAllItems">
+        DELETE FROM user_cart_item WHERE cart_id = #{cartId}
+    </delete>
+
+    <delete id="deleteItemsNotIn">
+        DELETE FROM user_cart_item
+        WHERE cart_id = #{cartId}
+        <if test="keepIds != null and keepIds.size() > 0">
+            AND id NOT IN
+            <foreach collection="keepIds" item="keepId" open="(" separator="," close=")">#{keepId}</foreach>
+        </if>
+    </delete>
+
+    <select id="selectProduct" resultType="com.zhichi.zhichibackend.module.cart.mapper.CartMapper$ProductRow">
+        SELECT p.id,
+               p.title,
+               p.price,
+               p.status,
+               p.stock_mode,
+               p.inventory,
+               p.deleted_at,
+               p.theme_color_from,
+               p.theme_color_to,
+               s.shop_no,
+               s.is_test         AS shop_is_test,
+               s.level_code,
+               u.nickname        AS artisan_name,
+               (SELECT pm.object_key FROM product_media pm
+                 WHERE pm.product_id = p.id AND pm.media_role = 'cover'
+                 ORDER BY pm.sort_no, pm.id LIMIT 1) AS cover_key
+        FROM product p
+        JOIN shop s ON s.id = p.shop_id AND s.deleted_at IS NULL
+        LEFT JOIN user_account u ON u.id = s.owner_user_id AND u.deleted_at IS NULL
+        WHERE p.id = #{productId}
+    </select>
+
+</mapper>

@@ -1,0 +1,412 @@
+<!-- pages/admin-dispute/admin-dispute.wxml — 管理员 · 售后仲裁 -->
+<view class="page">
+  <view style="margin:16rpx 24rpx 0;padding:16rpx 20rpx;border-radius:12rpx;background:#FFF6E6;border:1rpx solid #E8C88A;color:#8C6A2F;font-size:22rpx;line-height:1.6;">⚠ 本模块尚未接入后端：页面内容为示例数据，仅用于查看交互，<text style="font-weight:700">不可作为业务依据</text>；所有按钮不会写入数据库。</view>
+
+
+  <!-- KPI -->
+  <view class="card">
+    <view class="kpi-hd">
+      <text class="kpi-t">售后仲裁概览</text>
+      <text class="kpi-more" bindtap="toggleBatch">{{batchMode ? '退出批量' : '批量处理'}}</text>
+    </view>
+    <view class="kpi-row">
+      <view class="kpi-i"><text class="k-n">{{stats.pending}}</text><text class="k-l">待仲裁</text></view>
+      <view class="kpi-i"><text class="k-n">{{stats.reviewing}}</text><text class="k-l">仲裁中</text></view>
+      <view class="kpi-i"><text class="k-n">{{stats.resolved}}</text><text class="k-l">已裁决</text></view>
+      <view class="kpi-i"><text class="k-n">{{stats.closed}}</text><text class="k-l">已结案</text></view>
+    </view>
+    <view class="kpi-foot">
+      <text class="kf-l">累计退款</text>
+      <text class="kf-v">¥{{stats.refundTotal}}</text>
+      <text class="kf-l">仲裁总量</text>
+      <text class="kf-v">{{stats.total}}</text>
+      <text wx:if="{{stats.escalated > 0}}" class="kf-urgent">超时升级 {{stats.escalated}}</text>
+    </view>
+  </view>
+
+  <!-- 原因分布 -->
+  <view class="card">
+    <view class="kpi-hd">
+      <text class="kpi-t">争议原因分布</text>
+      <text class="kpi-more2">共 {{reasonTotal}} 单</text>
+    </view>
+    <view class="rs-grid">
+      <view wx:for="{{reasonStats}}" wx:key="key" class="rs-i">
+        <text class="rs-n">{{item.count}}</text>
+        <text class="rs-l">{{item.name}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 筛选 Tab -->
+  <scroll-view class="tabs" scroll-x="true" enable-flex="true">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="key"
+      class="tab {{tab === item.key ? 'on' : ''}}"
+      data-k="{{item.key}}"
+      bindtap="switchTab"
+    >
+      <text class="t-l">{{item.label}}</text>
+      <text class="t-c">{{_tabCounts[item.key]}}</text>
+    </view>
+  </scroll-view>
+
+  <!-- 批量工具条 -->
+  <view wx:if="{{batchMode}}" class="batch-bar">
+    <view class="bb-l" bindtap="togglePickAll">
+      <view class="bb-check {{_batchAllChecked ? 'on' : ''}}">✓</view>
+      <text class="bb-t">全选待仲裁单</text>
+    </view>
+    <text class="bb-n">已选 {{_batchCount}}</text>
+  </view>
+
+  <!-- 列表 -->
+  <view wx:if="{{list.length === 0}}" class="empty">
+    <text class="empty-t">暂无仲裁单</text>
+    <text class="empty-d">该状态下没有需要处理的售后争议</text>
+  </view>
+
+  <view
+    wx:for="{{list}}"
+    wx:key="no"
+    class="d-card {{item._escalated ? 'esc' : ''}}"
+    data-no="{{item.no}}"
+    bindtap="openDetail"
+  >
+    <view class="d-top">
+      <view class="d-badges">
+        <view wx:if="{{batchMode && item._canBatch}}" class="p-check {{batchSel[item.no] ? 'on' : ''}}">✓</view>
+        <text class="st {{item._statusCls}}">{{item._statusText}}</text>
+        <text wx:if="{{item._escalated}}" class="esc-tag">超时升级</text>
+        <text wx:elif="{{item._urgency}}" class="urgent-tag">超 24h 未受理</text>
+      </view>
+      <text class="d-age">{{item._ageText}}</text>
+    </view>
+
+    <view class="d-title">{{item.productTitle}}</view>
+
+    <view class="d-meta">
+      <text class="d-shop">{{item.shopName}}</text>
+      <text class="d-dot">·</text>
+      <text class="d-no">{{item.no}}</text>
+    </view>
+
+    <view class="d-tags">
+      <text class="d-reason">{{item._reasonName}}</text>
+      <text wx:if="{{item._noteCount > 0}}" class="d-note">备注 {{item._noteCount}}</text>
+    </view>
+
+    <view class="d-claim">
+      <text class="d-claim-l">买家诉求</text>
+      <text class="d-claim-v">{{item.buyerClaim}}</text>
+    </view>
+
+    <view wx:if="{{item._verdictText}}" class="d-verdict">
+      <text class="d-v-t">{{item._verdictText}}</text>
+      <text wx:if="{{item.refundAmount}}" class="d-v-a">退款 ¥{{item.refundAmount}}</text>
+    </view>
+
+    <view class="d-foot">
+      <text class="d-time">{{item._timeText}}</text>
+      <text class="d-ev">举证 {{item._evidenceCount}} 项</text>
+    </view>
+  </view>
+
+  <!-- 批量操作底栏 -->
+  <view wx:if="{{batchMode}}" class="batch-foot">
+    <view class="bf-btn ghost" bindtap="batchClose">批量结案</view>
+    <view class="bf-btn main" bindtap="batchReview">批量受理（{{_batchCount}}）</view>
+  </view>
+
+  <view class="pad"></view>
+</view>
+
+<!-- ============ 详情抽屉 ============ -->
+<view wx:if="{{detailOpen}}" class="mask" bindtap="closeDetail">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-hd">
+      <view>
+        <text class="sheet-t">仲裁单详情</text>
+        <text class="sheet-sub">{{detail.no}}</text>
+      </view>
+      <text class="sheet-x" bindtap="closeDetail">✕</text>
+    </view>
+
+    <scroll-view class="sheet-body" scroll-y="true">
+      <!-- 状态下拉 -->
+      <view class="sec">
+        <view class="sec-hd">
+          <text class="st {{detail._statusCls}}">{{detail._statusText}}</text>
+          <text class="sec-age">{{detail._ageText}}</text>
+        </view>
+        <view wx:if="{{detail._escalated || detail._urgency}}" class="esc-banner">
+          <text class="esc-b-icon">⏰</text>
+          <text class="esc-b-t">该单已超过 24 小时未受理，已自动升级为优先处理</text>
+        </view>
+      </view>
+
+      <!-- 商品与店铺 -->
+      <view class="sec">
+        <text class="sec-t">争议订单</text>
+        <view class="kv"><text class="k">商品</text><text class="v">{{detail.productTitle}}</text></view>
+        <view class="kv"><text class="k">店铺</text><text class="v">{{detail.shopName}}</text></view>
+        <view class="kv"><text class="k">店铺信用</text><text class="v">{{detail._creditText}}</text></view>
+        <view class="kv"><text class="k">订单号</text><text class="v">{{detail.orderNo}}</text></view>
+        <view class="kv"><text class="k">申请金额</text><text class="v">{{detail._refundText}}</text></view>
+        <view class="kv"><text class="k">争议原因</text><text class="v">{{detail._reasonName}}</text></view>
+      </view>
+
+      <!-- 双方主张 -->
+      <view class="sec">
+        <text class="sec-t">双方主张</text>
+        <view class="party">
+          <text class="party-l buyer">买家 · {{detail.buyerName}}</text>
+          <text class="party-v">{{detail.buyerClaim}}</text>
+        </view>
+        <view class="party">
+          <text class="party-l seller">商家 · {{detail.sellerName}}</text>
+          <text class="party-v">{{detail.sellerReply}}</text>
+        </view>
+      </view>
+
+      <!-- 举证材料（逐条详情） -->
+      <view class="sec">
+        <view class="sec-hd">
+          <text class="sec-t mb0">举证材料（{{detail._evidenceCount}}）</text>
+          <text wx:if="{{detail._evidenceCount > 0}}" class="sec-act" bindtap="copyEvidence">复制清单</text>
+        </view>
+        <view wx:if="{{detail._evidenceCount === 0}}" class="ev-none">双方均未上传举证材料</view>
+        <view wx:else class="ev-list">
+          <view wx:for="{{detail._evidenceList}}" wx:key="index" class="ev-i">
+            <view class="ev-ico">{{item.kind === '视频' ? '▶' : '▣'}}</view>
+            <view class="ev-b">
+              <text class="ev-n">{{item.name}}</text>
+              <view class="ev-m">
+                <text class="ev-from">{{item._fromText}}</text>
+                <text wx:if="{{item._at}}" class="ev-at">{{item._at}}</text>
+              </view>
+              <text wx:if="{{item.note}}" class="ev-note">{{item.note}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 仲裁员备注 -->
+      <view class="sec">
+        <view class="sec-hd">
+          <text class="sec-t mb0">仲裁员备注（{{detail._noteCount}}）</text>
+          <text class="sec-act" bindtap="openNote">+ 添加备注</text>
+        </view>
+        <view wx:if="{{detail._noteCount === 0}}" class="ev-none">暂无内部备注，点击右上角添加沟通记录</view>
+        <view wx:else class="nt-list">
+          <view wx:for="{{detail._noteList}}" wx:key="index" class="nt-i">
+            <view class="nt-hd">
+              <text class="nt-tag">{{item._tagText}}</text>
+              <text class="nt-at">{{item._at}}</text>
+            </view>
+            <text class="nt-txt">{{item.text}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 裁决结论（已裁决时） -->
+      <view wx:if="{{detail._verdictText}}" class="sec verdict-sec">
+        <text class="sec-t">裁决结论</text>
+        <text class="vd-t">{{detail._verdictText}}</text>
+        <text class="vd-d">{{detail._verdictDesc}}</text>
+        <view wx:if="{{detail.verdictNote}}" class="vd-note">平台说明：{{detail.verdictNote}}</view>
+      </view>
+
+      <!-- 时间轴 -->
+      <view class="sec">
+        <text class="sec-t">处理时间轴</text>
+        <view class="tl">
+          <view wx:for="{{detail._timelineText}}" wx:key="index" class="tl-i">
+            <view class="tl-l"><view class="tl-dot"></view><view class="tl-line"></view></view>
+            <view class="tl-r">
+              <text class="tl-t">{{item.text}}</text>
+              <text class="tl-a">{{item._at}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+
+    <!-- 操作区（按状态显示） -->
+    <view class="sheet-acts wrap">
+      <block wx:if="{{detail.status === 'pending' || detail.status === 'reviewing'}}">
+        <view class="act ghost" bindtap="openNote">添加备注</view>
+        <view class="act ghost" bindtap="openReply">平台说明</view>
+        <view class="act ghost" bindtap="goOrder">查看订单</view>
+        <view wx:if="{{detail.status === 'pending'}}" class="act mid" bindtap="startReview">受理</view>
+        <view class="act main" bindtap="openVerdict">作出裁决</view>
+      </block>
+      <block wx:elif="{{detail.status === 'resolved'}}">
+        <view class="act ghost" bindtap="copyNo">复制单号</view>
+        <view class="act ghost" bindtap="goOrder">查看订单</view>
+        <view class="act main" bindtap="closeCase">结案归档</view>
+      </block>
+      <block wx:else>
+        <view class="act ghost" bindtap="copyNo">复制单号</view>
+        <view class="act ghost" bindtap="goOrder">查看订单</view>
+      </block>
+    </view>
+  </view>
+</view>
+
+<!-- ============ 裁决面板 ============ -->
+<view wx:if="{{verdictPanel}}" class="mask" bindtap="closeVerdict">
+  <view class="sheet tall" catchtap="noop">
+    <view class="sheet-hd">
+      <text class="sheet-t">作出仲裁裁决</text>
+      <text class="sheet-x" bindtap="closeVerdict">✕</text>
+    </view>
+
+    <scroll-view class="sheet-body" scroll-y="true">
+      <!-- 模板栏 -->
+      <view class="tpl-bar">
+        <text class="tpl-tip">{{pickedTpl ? '已套用裁决模板，可继续修改结论与说明' : '可套用同类争议的裁决模板，统一裁量口径'}}</text>
+        <text class="tpl-btn" bindtap="openTpl">裁决模板</text>
+      </view>
+
+      <text class="sec-t mt">选择裁决结论</text>
+      <view class="v-list">
+        <view
+          wx:for="{{verdictList}}"
+          wx:key="key"
+          class="v-opt {{verdict === item.key ? 'on' : ''}}"
+          data-v="{{item.key}}"
+          bindtap="pickVerdict"
+        >
+          <view class="v-radio"><view class="v-inner"></view></view>
+          <view class="v-body">
+            <text class="v-t">{{item.text}}</text>
+            <text class="v-d">{{item.desc}}</text>
+          </view>
+        </view>
+      </view>
+
+      <block wx:if="{{verdict === 'partial'}}">
+        <text class="sec-t mt">退款金额（元）</text>
+        <input
+          class="inp"
+          type="digit"
+          placeholder="请输入居间调解的退款金额"
+          value="{{refundAmount}}"
+          bindinput="onRefundInput"
+        />
+        <text class="hint">买家申请金额 {{detail._refundText}}，部分退款不得超过该金额</text>
+      </block>
+
+      <text class="sec-t mt">裁决说明（选填）</text>
+      <textarea
+        class="ta"
+        placeholder="填写裁决依据，将同步至双方与订单时间轴"
+        value="{{verdictNote}}"
+        bindinput="onVerdictNote"
+        maxlength="200"
+      />
+      <text class="counter">{{verdictNote.length}} / 200</text>
+
+      <view wx:if="{{verdictError}}" class="err">{{verdictError}}</view>
+    </scroll-view>
+
+    <view class="sheet-acts">
+      <view class="act ghost" bindtap="closeVerdict">取消</view>
+      <view class="act main" bindtap="confirmVerdict">确认裁决</view>
+    </view>
+  </view>
+</view>
+
+<!-- ============ 裁决模板面板 ============ -->
+<view wx:if="{{tplPanel}}" class="mask" bindtap="closeTpl">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-hd">
+      <text class="sheet-t">裁决模板</text>
+      <text class="sheet-x" bindtap="closeTpl">✕</text>
+    </view>
+    <scroll-view class="sheet-body" scroll-y="true">
+      <view
+        wx:for="{{templates}}"
+        wx:key="id"
+        class="tpl-i {{pickedTpl === item.id ? 'on' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="pickTpl"
+      >
+        <view class="tpl-i-hd">
+          <text class="tpl-n">{{item.name}}</text>
+          <text class="tpl-v">{{item.verdict === 'buyer' ? '支持买家' : (item.verdict === 'seller' ? '支持商家' : (item.verdict === 'partial' ? '部分退款' : '补发换货'))}}</text>
+        </view>
+        <text class="tpl-c">{{item.note}}</text>
+      </view>
+    </scroll-view>
+  </view>
+</view>
+
+<!-- ============ 仲裁员备注面板 ============ -->
+<view wx:if="{{notePanel}}" class="mask" bindtap="closeNote">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-hd">
+      <view>
+        <text class="sheet-t">添加仲裁员备注</text>
+        <text class="sheet-sub">内部工作记录，同步至处理时间轴</text>
+      </view>
+      <text class="sheet-x" bindtap="closeNote">✕</text>
+    </view>
+    <scroll-view class="sheet-body" scroll-y="true">
+      <text class="lbl">备注类型（选填）</text>
+      <view class="chips">
+        <view
+          wx:for="{{noteTagList}}"
+          wx:key="*this"
+          class="chip pick {{noteTag === item ? 'on' : ''}}"
+          data-t="{{item}}"
+          bindtap="pickNoteTag"
+        ><text class="chip-n">{{item}}</text></view>
+      </view>
+
+      <text class="lbl mt">备注内容</text>
+      <textarea
+        class="ta"
+        placeholder="记录与双方的沟通结论、补充举证要求或鉴定安排"
+        value="{{noteText}}"
+        bindinput="onNoteInput"
+        maxlength="200"
+      />
+      <text class="counter">{{noteText.length}} / 200</text>
+
+      <view wx:if="{{noteError}}" class="err">{{noteError}}</view>
+    </scroll-view>
+    <view class="sheet-acts">
+      <view class="act ghost" bindtap="closeNote">取消</view>
+      <view class="act main" bindtap="saveNote">保存备注</view>
+    </view>
+  </view>
+</view>
+
+<!-- ============ 平台说明面板 ============ -->
+<view wx:if="{{replyPanel}}" class="mask" bindtap="closeReply">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-hd">
+      <view>
+        <text class="sheet-t">平台补充说明</text>
+        <text class="sheet-sub">对双方可见，同步至处理时间轴</text>
+      </view>
+      <text class="sheet-x" bindtap="closeReply">✕</text>
+    </view>
+    <view class="sheet-body">
+      <textarea
+        class="ta"
+        placeholder="说明将追加到该仲裁单的处理时间轴，双方可见"
+        value="{{replyText}}"
+        bindinput="onReplyInput"
+        maxlength="200"
+      />
+    </view>
+    <view class="sheet-acts">
+      <view class="act ghost" bindtap="closeReply">取消</view>
+      <view class="act main" bindtap="saveReply">保存</view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,11 @@
+<view class="tab-bar" style="padding-bottom: {{safeAreaBottom}}px;">
+  <view class="tab-bar-inner">
+    <view class="tab {{selected === index ? 'on' : ''}}" wx:for="{{list}}" wx:key="index"
+          data-index="{{index}}" data-path="{{item.pagePath}}" bindtap="switchTab">
+      <view class="tab-pill">
+        <text class="tab-icon">{{item.icon}}</text>
+        <text class="tab-text">{{item.text}}</text>
+      </view>
+    </view>
+  </view>
+</view>

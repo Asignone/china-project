@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  会话 / 成员 / 消息（W6-2）。
+  归属判定一律在服务层用 selectMember 完成；本文件的写语句都带 conversation_id，
+  越权调用在服务层就被 404 拦掉，SQL 层不承担"猜身份"的职责。
+-->
+<mapper namespace="com.zhichi.zhichibackend.module.message.mapper.MessageMapper">
+
+    <select id="selectConsultConversationId" resultType="long">
+        SELECT c.id
+        FROM conversation c
+        JOIN conversation_member m
+          ON m.conversation_id = c.id
+         AND m.user_id = #{buyerUserId}
+        WHERE c.conversation_type = 'consult'
+          AND c.shop_id = #{shopId}
+        ORDER BY c.id DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectPlatformConversationId" resultType="long">
+        SELECT c.id
+        FROM conversation c
+        JOIN conversation_member m
+          ON m.conversation_id = c.id
+         AND m.user_id = #{buyerUserId}
+        WHERE c.conversation_type = 'consult'
+          AND c.shop_id IS NULL
+          AND c.title = #{title}
+        ORDER BY c.id DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectConversation"
+            resultType="com.zhichi.zhichibackend.module.message.mapper.MessageMapper$ConversationRow">
+        SELECT id, conversation_type AS conversationType, shop_id AS shopId,
+               order_id AS orderId, title, created_at AS createdAt, updated_at AS updatedAt
+        FROM conversation
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectMember"
+            resultType="com.zhichi.zhichibackend.module.message.mapper.MessageMapper$MemberRow">
+        SELECT id, conversation_id AS conversationId, user_id AS userId,
+               member_role AS memberRole, last_read_at AS lastReadAt
+        FROM conversation_member
+        WHERE conversation_id = #{conversationId}
+          AND user_id = #{userId}
+    </select>
+
+    <insert id="insertConversation" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO conversation (conversation_type, shop_id, order_id, title)
+        VALUES (#{conversationType}, #{shopId,jdbcType=BIGINT}, #{orderId,jdbcType=BIGINT}, #{title})
+    </insert>
+
+    <!-- uk_conv_user 兜底：同一人重复加成员不报错也不产生第二行 -->
+    <insert id="insertMemberIgnore">
+        INSERT IGNORE INTO conversation_member (conversation_id, user_id, member_role)
+        VALUES (#{conversationId}, #{userId}, #{memberRole})
+    </insert>
+
+    <update id="touchConversation">
+        UPDATE conversation SET updated_at = CURRENT_TIMESTAMP(3) WHERE id = #{id}
+    </update>
+
+    <!-- 不使用 useGeneratedKeys：本语句是多参数（@Param），生成键无法回填到某个参数；
+         插入后由 selectLatestOwnMessageId 回读，见 MessageService#lastInsertedId -->
+    <insert id="insertMessage">
+        INSERT INTO message (conversation_id, sender_user_id, message_type, content, media_key)
+        VALUES (#{conversationId}, #{senderUserId}, #{messageType}, #{content}, #{mediaKey})
+    </insert>
+
+    <select id="selectMessage"
+            resultType="com.zhichi.zhichibackend.module.message.mapper.MessageMapper$MessageRow">
+        SELECT id, conversation_id AS conversationId, sender_user_id AS senderUserId,
+               message_type AS messageType, content, media_key AS mediaKey,
+               created_at AS createdAt, recalled_at AS recalledAt
+        FROM message
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectLatestOwnMessageId" resultType="java.lang.Long">
+        SELECT MAX(id)
+        FROM message
+        WHERE conversation_id = #{conversationId}
+          AND sender_user_id = #{userId}
+    </select>
+
+    <update id="updateLastRead">
+        UPDATE conversation_member
+        SET last_read_at = CURRENT_TIMESTAMP(3)
+        WHERE conversation_id = #{conversationId}
+          AND user_id = #{userId}
+    </update>
+
+    <select id="selectLastOwnMessageAt" resultType="java.time.LocalDateTime">
+        SELECT MAX(created_at)
+        FROM message
+        WHERE conversation_id = #{conversationId}
+          AND sender_user_id = #{userId}
+    </select>
+
+    <select id="countRecentOwnMessages" resultType="int">
+        SELECT COUNT(*)
+        FROM message
+        WHERE conversation_id = #{conversationId}
+          AND sender_user_id = #{userId}
+          AND created_at &gt; DATE_SUB(CURRENT_TIMESTAMP(3), INTERVAL #{seconds} SECOND)
+    </select>
+
+    <select id="selectShopById"
+            resultType="com.zhichi.zhichibackend.module.message.mapper.MessageMapper$ShopRef">
+        SELECT id, shop_no AS shopNo, name, status, deleted_at AS deletedAt
+        FROM shop
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectShopByNo"
+            resultType="com.zhichi.zhichibackend.module.message.mapper.MessageMapper$ShopRef">
+        SELECT id, shop_no AS shopNo, name, status, deleted_at AS deletedAt
+        FROM shop
+        WHERE shop_no = #{shopNo}
+    </select>
+
+    <select id="selectBuyerOrderId" resultType="long">
+        SELECT id
+        FROM orders
+        WHERE id = #{orderId}
+          AND buyer_user_id = #{buyerUserId}
+        LIMIT 1
+    </select>
+
+    <!--
+      会话摘要投影（列表与详情共用一份，避免两处未读算法漂移）。
+      未读数口径：别人发的、未撤回、且晚于我的 last_read_at。
+      last_read_at 为 NULL 表示从未读过 → 全部别人的消息都算未读。
+    -->
+    <sql id="summaryColumns">
+        c.id,
+        c.conversation_type AS conversationType,
+        c.title,
+        c.shop_id           AS shopId,
+        s.name              AS shopName,
+        c.order_id          AS orderId,
+        o.order_no          AS orderNo,
+        m.member_role       AS memberRole,
+        c.updated_at        AS updatedAt,
+        (SELECT COUNT(*)
+           FROM message msg
+          WHERE msg.conversation_id = c.id
+            AND msg.recalled_at IS NULL
+            AND msg.sender_user_id &lt;&gt; #{userId}
+            AND (m.last_read_at IS NULL OR msg.created_at &gt; m.last_read_at)) AS unreadCount,
+        (SELECT msg2.content
+           FROM message msg2
+          WHERE msg2.conversation_id = c.id
+            AND msg2.recalled_at IS NULL
+          ORDER BY msg2.created_at DESC, msg2.id DESC
+          LIMIT 1) AS lastText
+    </sql>
+
+    <sql id="summaryFrom">
+        FROM conversation_member m
+        JOIN conversation c ON c.id = m.conversation_id
+        LEFT JOIN shop s ON s.id = c.shop_id
+        LEFT JOIN orders o ON o.id = c.order_id
+    </sql>
+
+    <select id="selectSummaries"
+            resultType="com.zhichi.zhichibackend.module.message.mapper.MessageMapper$ConversationSummaryRow">
+        SELECT <include refid="summaryColumns"/>
+        <include refid="summaryFrom"/>
+        WHERE m.user_id = #{userId}
+        ORDER BY c.updated_at DESC, c.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 详情用：同一投影，按会话 id 取一行；非成员返回空（服务层转 404，不泄露存在性）。 -->
+    <select id="selectSummary"
+            resultType="com.zhichi.zhichibackend.module.message.mapper.MessageMapper$ConversationSummaryRow">
+        SELECT <include refid="summaryColumns"/>
+        <include refid="summaryFrom"/>
+        WHERE m.user_id = #{userId}
+          AND c.id = #{conversationId}
+    </select>
+
+    <select id="selectRecentMessages"
+            resultType="com.zhichi.zhichibackend.module.message.mapper.MessageMapper$MessageRow">
+        SELECT t.id, t.conversation_id AS conversationId, t.sender_user_id AS senderUserId,
+               t.message_type AS messageType, t.content, t.media_key AS mediaKey,
+               t.created_at AS createdAt, t.recalled_at AS recalledAt
+        FROM (
+            SELECT id, conversation_id, sender_user_id, message_type, content, media_key,
+                   created_at, recalled_at
+            FROM message
+            WHERE conversation_id = #{conversationId}
+              AND recalled_at IS NULL
+            ORDER BY created_at DESC, id DESC
+            LIMIT #{limit}
+        ) t
+        ORDER BY t.created_at ASC, t.id ASC
+    </select>
+
+    <!--
+      店铺留言板。senderRole 判定：该店铺的 owner/manager 成员记为 seller，其余为 buyer。
+      用 EXISTS 而不是 JOIN shop_member：同一个人可能在多家店任职，JOIN 会把一条留言放大成多行。
+    -->
+    <select id="selectShopBoardMessages"
+            resultType="com.zhichi.zhichibackend.module.message.mapper.MessageMapper$ShopBoardRow">
+        SELECT t.id, t.conversation_id AS conversationId, t.sender_user_id AS senderUserId,
+               ua.user_no AS senderUserNo, ua.nickname AS senderNickname,
+               CASE WHEN EXISTS (SELECT 1 FROM shop_member sm
+                                  WHERE sm.shop_id = c.shop_id
+                                    AND sm.user_id = t.sender_user_id
+                                    AND sm.status = 'active'
+                                    AND sm.member_role IN ('owner', 'manager'))
+                    THEN 'seller' ELSE 'buyer' END AS senderRole,
+               t.message_type AS messageType, t.content, t.media_key AS mediaKey,
+               t.created_at AS createdAt
+        FROM (
+            SELECT msg.id, msg.conversation_id, msg.sender_user_id, msg.message_type,
+                   msg.content, msg.media_key, msg.created_at
+            FROM message msg
+            JOIN conversation cv ON cv.id = msg.conversation_id
+            WHERE cv.conversation_type = 'consult'
+              AND cv.shop_id = #{shopId}
+              AND msg.recalled_at IS NULL
+            ORDER BY msg.created_at DESC, msg.id DESC
+            LIMIT #{limit}
+        ) t
+        JOIN conversation c ON c.id = t.conversation_id
+        JOIN user_account ua ON ua.id = t.sender_user_id
+        ORDER BY t.created_at ASC, t.id ASC
+    </select>
+
+    <select id="countUnread" resultType="int">
+        SELECT COUNT(*)
+        FROM message msg
+        JOIN conversation_member m
+          ON m.conversation_id = msg.conversation_id
+         AND m.user_id = #{userId}
+        WHERE msg.conversation_id = #{conversationId}
+          AND msg.recalled_at IS NULL
+          AND msg.sender_user_id &lt;&gt; #{userId}
+          AND (m.last_read_at IS NULL OR msg.created_at &gt; m.last_read_at)
+    </select>
+
+</mapper>

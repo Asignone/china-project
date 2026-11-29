@@ -1,0 +1,47 @@
+/* pages/settings/settings.wxss */
+.page { padding: 20rpx 24rpx 80rpx; }
+
+.sec-title { font-size: 24rpx; color: #A99B8C; padding: 18rpx 10rpx 10rpx; letter-spacing: 1px; }
+.panel { padding: 4rpx 26rpx; }
+.row {
+  display: flex; align-items: center; padding: 24rpx 0;
+  border-bottom: 1rpx solid #F7EFE4;
+}
+.row:last-child { border-bottom: none; }
+.l-ico { font-size: 36rpx; margin-right: 18rpx; width: 40rpx; text-align: center; }
+.l-t { font-size: 28rpx; color: #3B322B; }
+.l-s { display: block; font-size: 22rpx; color: #BDB0A2; margin-top: 2rpx; }
+.l-v { margin-left: auto; font-size: 24rpx; color: #BDB0A2; }
+.arrow { margin-left: 10rpx; color: #C9BCAE; }
+.col-t { flex: 1; display: flex; flex-direction: column; }
+.sw { transform: scale(.8); margin-left: auto; }
+
+.logout {
+  margin-top: 40rpx; background: #FFFCF7; color: #C0392B;
+  border-radius: 18rpx; font-size: 30rpx; height: 92rpx; line-height: 92rpx;
+  box-shadow: 0 2rpx 10rpx rgba(140,74,56,.06);
+}
+.logout::after { border: none; }
+.ver { text-align: center; color: #C9BCAE; font-size: 22rpx; margin-top: 50rpx; letter-spacing: 1px; }
+
+/* ---------- 开发调试 ---------- */
+.dev-box { padding: 24rpx 0 20rpx; }
+.dev-head { display: flex; align-items: baseline; justify-content: space-between; }
+.dev-k { font-size: 26rpx; color: #8E8379; }
+.dev-v { font-size: 24rpx; color: #B06550; font-weight: 600; }
+.seg {
+  display: flex; background: #F6EEE2; border-radius: 999rpx;
+  padding: 6rpx; margin: 18rpx 0 14rpx;
+}
+.seg-i {
+  flex: 1; text-align: center; font-size: 25rpx; color: #A99B8C;
+  padding: 12rpx 0; border-radius: 999rpx;
+}
+.seg-i.on {
+  background: #FFFFFF; color: #8C4A38; font-weight: 600;
+  box-shadow: 0 2rpx 8rpx rgba(140, 74, 56, .12);
+}
+.dev-addr {
+  display: block; font-size: 20rpx; color: #C9BCAE;
+  font-family: 'SF Mono', Consolas, monospace; word-break: break-all;
+}

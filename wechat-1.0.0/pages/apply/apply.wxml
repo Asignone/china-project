@@ -1,0 +1,129 @@
+<!-- pages/apply/apply.wxml -->
+<view class="page">
+
+  <!-- ============ 已提交：审核中 ============ -->
+  <block wx:if="{{submitted}}">
+    <view class="panel card done-card">
+      <view class="dc-ico">🏪</view>
+      <view class="dc-t">入驻申请已提交</view>
+      <view class="dc-s">平台将在 1-3 个工作日内完成资质审核</view>
+      <view class="dc-no">申请编号 {{applyNo}}</view>
+      <view class="dc-no">当前状态 {{applyStatusText}}</view>
+    </view>
+
+    <view class="panel card">
+      <view class="ph">审核流程</view>
+      <view class="steps">
+        <view class="step done"><view class="s-dot">✓</view><text class="s-t">提交申请</text></view>
+        <view class="step done"><view class="s-dot">✓</view><text class="s-t">平台审核</text></view>
+        <view class="step"><view class="s-dot">3</view><text class="s-t">签署协议</text></view>
+        <view class="step"><view class="s-dot">4</view><text class="s-t">开通店铺</text></view>
+      </view>
+    </view>
+
+    <view class="panel card">
+      <view class="ph">审核期间你可以</view>
+      <view class="tip-item">· 在「我的 → 匠人」查看开店进度</view>
+      <view class="tip-item">· 提前准备作品拍摄与尺寸重量数据</view>
+      <view class="tip-item">· 完善店铺头像、封面与 15 秒介绍视频素材</view>
+    </view>
+
+    <view class="foot-acts">
+      <button class="btn-outline f-btn" bindtap="goHome">返回首页</button>
+      <button class="btn-primary f-btn" bindtap="goMine">查看进度</button>
+    </view>
+    <!-- W6-1 用户侧接线：仅 pending 可撤回；二次确认在 JS 里 -->
+    <view class="foot-acts" wx:if="{{canWithdraw}}">
+      <button class="btn-outline f-btn" bindtap="withdraw" disabled="{{withdrawing}}">
+        {{withdrawing ? '撤回中…' : '撤回申请'}}
+      </button>
+    </view>
+  </block>
+
+  <!-- ============ 申请表单 ============ -->
+  <block wx:else>
+    <view class="hero card">
+      <view class="hero-t">成为执瓷商家</view>
+      <view class="hero-s">公司与个人均可入驻，审核通过后拥有独立店铺页，自主发布作品与定价</view>
+      <view class="hero-tags">
+        <text class="ht">独立店铺</text><text class="ht">自主定价</text><text class="ht">平台托管交易</text>
+      </view>
+    </view>
+
+    <!-- 主体类型 -->
+    <view class="panel card">
+      <view class="ph">入驻主体 <text class="req">*</text></view>
+      <view class="entity">
+        <view class="en {{entityType === item.k ? 'on' : ''}}" wx:for="{{entityTypes}}" wx:key="k"
+              data-k="{{item.k}}" bindtap="pickEntity">
+          <text class="en-n">{{item.n}}</text>
+          <text class="en-d">{{item.d}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 店铺信息 -->
+    <view class="panel card">
+      <view class="ph">店铺信息</view>
+      <view class="field">
+        <text class="f-k">店铺名称 <text class="req">*</text></text>
+        <input class="f-in" placeholder="如：景泰天青窑" value="{{shopName}}" bindinput="onShopName" maxlength="20" />
+      </view>
+      <view class="field">
+        <text class="f-k">主营场景 <text class="req">*</text></text>
+        <view class="chips">
+          <view class="chip {{activeScenes.indexOf(item.id) > -1 ? 'on' : ''}}" wx:for="{{sceneOptions}}" wx:key="id"
+                data-id="{{item.id}}" bindtap="pickScene">{{item.name}}</view>
+        </view>
+      </view>
+      <view class="field">
+        <text class="f-k">店铺简介 <text class="req">*</text></text>
+        <textarea class="f-ta" placeholder="介绍你的手艺传承、擅长工艺与代表作品"
+                  value="{{intro}}" bindinput="onIntro" maxlength="200" auto-height />
+      </view>
+    </view>
+
+    <!-- 联系人 -->
+    <view class="panel card">
+      <view class="ph">联系与资质</view>
+      <view class="field">
+        <text class="f-k">联系人 <text class="req">*</text></text>
+        <input class="f-in" placeholder="真实姓名" value="{{contact}}" bindinput="onContact" maxlength="12" />
+      </view>
+      <view class="field">
+        <text class="f-k">手机号 <text class="req">*</text></text>
+        <input class="f-in" type="number" placeholder="用于审核通知" value="{{phone}}" bindinput="onPhone" maxlength="11" />
+      </view>
+      <view class="field" wx:if="{{entityType === 'company'}}">
+        <text class="f-k">营业执照号 <text class="req">*</text></text>
+        <input class="f-in" placeholder="统一社会信用代码" value="{{licenseNo}}" bindinput="onLicense" maxlength="20" />
+      </view>
+      <view class="field">
+        <text class="f-k">资质与作品照片</text>
+        <view class="imgs">
+          <view class="img-box" wx:for="{{imgs}}" wx:key="*this">
+            <image class="img" src="{{item}}" mode="aspectFill" data-src="{{item}}" bindtap="previewImg" />
+            <view class="img-del" data-i="{{index}}" catchtap="removeImg">×</view>
+          </view>
+          <view class="img-add" wx:if="{{imgs.length < 6}}" bindtap="chooseImgs">
+            <text class="ia-plus">＋</text><text class="ia-t">上传</text>
+          </view>
+        </view>
+        <view class="f-tip">可上传身份证 / 营业执照、作品照片、获奖证书等</view>
+      </view>
+    </view>
+
+    <!-- 协议 -->
+    <view class="agree-row">
+      <view class="ck {{agree ? 'on' : ''}}" bindtap="toggleAgree">✓</view>
+      <text class="ag-t">我已阅读并同意</text>
+      <text class="ag-link" bindtap="viewAgreement">《执瓷商家入驻协议》</text>
+    </view>
+
+    <view class="submit-bar">
+      <button class="btn-primary sub-btn" bindtap="submit" disabled="{{submitting}}">
+        {{submitting ? '提交中…' : '提交入驻申请'}}
+      </button>
+    </view>
+  </block>
+</view>

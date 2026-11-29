@@ -1,0 +1,119 @@
+/* pages/coupons/coupons.wxss — 我的优惠券 */
+.page { padding: 0 0 60rpx; }
+
+/* ---------- 结算页选券提示 ---------- */
+.pick-tip {
+  margin: 16rpx 24rpx 0; padding: 16rpx 20rpx;
+  background: #FBF4EC; border: 1rpx solid #EEDFCB; border-radius: 14rpx;
+  font-size: 23rpx; color: #9A6A52; line-height: 1.5;
+}
+
+/* ---------- Tabs ---------- */
+.tabs {
+  display: flex; align-items: stretch; padding: 20rpx 24rpx 0;
+  background: #FFFFFF; border-bottom: 1rpx solid #F2EADC;
+  position: sticky; top: 0; z-index: 9;
+}
+.tab {
+  flex: 1; padding: 14rpx 0; text-align: center;
+  font-size: 26rpx; color: #8E8379;
+  display: flex; flex-direction: column; align-items: center; gap: 4rpx;
+  position: relative;
+}
+.tab.on { color: #2C2521; font-weight: 700; }
+.tab.on::after {
+  content: ''; position: absolute; left: 50%; transform: translateX(-50%);
+  bottom: -2rpx; width: 56rpx; height: 6rpx; border-radius: 6rpx;
+  background: #B06550;
+}
+.tab .t-n {
+  min-width: 36rpx; padding: 0 8rpx; height: 28rpx; line-height: 28rpx;
+  border-radius: 999rpx; background: #F3EAE4; color: #B06550;
+  font-size: 18rpx; font-weight: 600;
+}
+
+/* ---------- 列表 ---------- */
+.list { padding: 24rpx; }
+.coupon {
+  position: relative; display: flex; min-height: 200rpx;
+  background: #FFFFFF; border-radius: 28rpx;
+  box-shadow: 0 8rpx 22rpx rgba(44, 37, 33, 0.06);
+  margin-bottom: 24rpx; overflow: hidden;
+}
+.coupon::before, .coupon::after {
+  content: ''; position: absolute; top: 50%; transform: translateY(-50%);
+  width: 16rpx; height: 16rpx; border-radius: 50%;
+  background: #F9F7F4;
+}
+.coupon::before { left: 220rpx; }
+.coupon::after  { left: 228rpx; }
+
+/* 左侧 */
+.cp-left {
+  width: 220rpx; flex-shrink: 0;
+  background: linear-gradient(160deg, #B06550 0%, #8C4A38 100%);
+  color: #FFFFFF;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 20rpx 0; text-align: center;
+}
+.coupon.is-used .cp-left, .coupon.is-expired .cp-left {
+  background: linear-gradient(160deg, #BFB6AB 0%, #968B7E 100%);
+}
+.face { font-size: 56rpx; font-weight: 800; line-height: 1; }
+.th   { margin-top: 8rpx; font-size: 20rpx; opacity: .92; }
+.type { margin-top: 6rpx; font-size: 18rpx; opacity: .85;
+  padding: 2rpx 14rpx; border-radius: 999rpx; background: rgba(255,255,255,.16); }
+
+/* 右侧 */
+.cp-right {
+  flex: 1; min-width: 0; padding: 20rpx 24rpx 22rpx 36rpx;
+  display: flex; flex-direction: column;
+}
+.cp-n { font-size: 28rpx; font-weight: 700; color: #2C2521; }
+.cp-scene { font-size: 22rpx; color: #B06550; margin-top: 6rpx; font-weight: 600; }
+.cp-time { font-size: 20rpx; color: #8E8379; margin-top: 6rpx; }
+.cp-note { font-size: 20rpx; color: #A99B8C; margin-top: 4rpx; line-height: 1.4; }
+
+.cp-foot {
+  margin-top: auto; padding-top: 14rpx;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.cp-meta { font-size: 20rpx; color: #8E8379; }
+.cp-act .btn-claim, .cp-act .btn-go {
+  font-size: 24rpx; padding: 0; margin: 0;
+  height: 56rpx; line-height: 56rpx; border-radius: 999rpx;
+  background: #2C2521; color: #FFFFFF;
+  font-weight: 600;
+}
+.cp-act .btn-claim::after, .cp-act .btn-go::after { border: none; }
+.cp-act.used-tag {
+  font-size: 22rpx; color: #A99B8C; padding: 6rpx 18rpx;
+  border: 1rpx solid #E5DBC9; border-radius: 999rpx;
+}
+
+/* 印章 */
+.stamp {
+  position: absolute; right: 20rpx; top: 18rpx;
+  width: 120rpx; height: 120rpx; border-radius: 50%;
+  border: 4rpx solid rgba(176, 101, 80, .35);
+  color: rgba(176, 101, 80, .55);
+  font-size: 24rpx; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  transform: rotate(-12deg);
+  letter-spacing: 2rpx;
+}
+.stamp.dim {
+  border-color: rgba(142, 131, 121, .35);
+  color: rgba(142, 131, 121, .5);
+}
+
+/* ---------- 空态 ---------- */
+.empty { display: flex; flex-direction: column; align-items: center; padding: 120rpx 0; }
+.empty-ico { font-size: 100rpx; opacity: .35; }
+.empty-t { color: #6B5E52; font-size: 30rpx; font-weight: 600; margin-top: 20rpx; }
+.empty-s { color: #A99B8C; font-size: 22rpx; margin-top: 10rpx; }
+
+.foot {
+  text-align: center; color: #C9BCAE; font-size: 22rpx;
+  margin: 24rpx 0 4rpx; letter-spacing: 2rpx;
+}

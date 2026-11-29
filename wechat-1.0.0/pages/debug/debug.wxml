@@ -1,0 +1,54 @@
+<!-- pages/debug/debug.wxml — 环境自检（只读，不含任何开关） -->
+<view class="page">
+
+  <!-- 当前环境 -->
+  <view class="hero card">
+    <view class="hero-head">
+      <text class="hero-k">当前环境</text>
+      <text class="env-chip">{{info.envVersion}}</text>
+    </view>
+    <view class="hero-main">
+      <view class="dot dot-remote"></view>
+      <text class="hero-name">真实后端接口</text>
+    </view>
+    <view class="kv">
+      <text class="k">接口地址</text>
+      <text class="v mono" bindtap="copyBase">{{info.apiBase}}</text>
+    </view>
+    <view class="kv">
+      <text class="k">请求超时</text>
+      <text class="v">{{info.timeoutMs}} ms</text>
+    </view>
+    <view class="kv">
+      <text class="k">地址来源</text>
+      <text class="v">config/env.js · API_BASE_URL（唯一入口）</text>
+    </view>
+  </view>
+
+  <view class="tip">
+    地址不在小程序里切换：要换后端就改 config/env.js 的 API_BASE_URL 一处，重新编译即可。
+    真机预览时地址必须是电脑的局域网 IP（127.0.0.1 指的是手机自己）。
+  </view>
+
+  <!-- 连通性检测 -->
+  <view class="sec-title">连通性</view>
+  <view class="panel card probe">
+    <button class="btn-outline probe-btn" loading="{{probing}}" bindtap="runProbe">{{probing ? '检测中…' : '检测接口是否连通'}}</button>
+    <view class="probe-res {{probeResult.ok ? 'ok' : 'bad'}}" wx:if="{{probeResult}}">
+      <text class="pr-t">{{probeResult.text}}</text>
+      <text class="pr-d mono">{{probeResult.detail}}</text>
+    </view>
+    <view class="note">检测项：GET /catalog/categories —— 字典接口，同时验证后端服务与数据库连接。</view>
+  </view>
+
+  <!-- 其他 -->
+  <view class="sec-title">其他</view>
+  <view class="panel card">
+    <view class="row" bindtap="goHome">
+      <text class="l-t">回到首页</text>
+      <text class="arrow">›</text>
+    </view>
+  </view>
+
+  <view class="foot">此页面只用于排查"手机连的是哪台机器"；不提供任何数据源或地址切换。</view>
+</view>

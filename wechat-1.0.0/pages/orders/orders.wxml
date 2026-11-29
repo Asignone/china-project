@@ -1,0 +1,83 @@
+<!-- pages/orders/orders.wxml -->
+<view class="page">
+
+  <!-- 状态 tabs -->
+  <view class="tabs">
+    <view class="tab {{active === item.key ? 'on' : ''}}" wx:for="{{tabs}}" wx:key="key"
+          data-k="{{item.key}}" bindtap="switchTab">{{item.name}}</view>
+  </view>
+
+  <!-- 空态 -->
+  <view class="empty" wx:if="{{orders.length === 0}}">
+    <view class="empty-circle">📦</view>
+    <text class="empty-t">还没有订单</text>
+    <text class="empty-s">去挑选一件心头好，体验一口价闪购</text>
+    <button class="btn-primary go-btn" bindtap="goHome">去逛逛</button>
+  </view>
+
+  <!-- 订单卡片 -->
+  <view class="order-card card" wx:for="{{orders}}" wx:key="orderNo">
+    <view class="o-head">
+      <text class="o-no">订单 {{item.orderNo}}</text>
+      <text class="o-status st-{{item.status}}">{{item.statusText}}</text>
+    </view>
+
+    <view class="o-products">
+      <view class="op-row" wx:for="{{item.products}}" wx:for-item="p" wx:key="id">
+        <view class="op-thumb" style="background:linear-gradient(150deg,{{p.hue[0]}},{{p.hue[1]}})">
+          <image src="{{p.cover}}" mode="aspectFill" class="op-img" />
+        </view>
+        <view class="op-info">
+          <view class="op-title">{{p.title}}</view>
+          <view class="op-meta">{{p.artisan}} · ¥{{p.price}} ×{{p.count}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="o-total">共 {{item.count}} 件　合计 <text class="price">¥{{item.amount}}</text></view>
+    <view class="o-time">下单时间 {{item.createdAtText || ''}}{{item.address ? '　' + item.address : ''}}</view>
+
+    <view class="o-actions">
+      <!-- 待付款 -->
+      <block wx:if="{{item.status === 'unpaid'}}">
+        <button class="btn-text o-btn" data-no="{{item.orderNo}}" bindtap="cancelOrder">取消订单</button>
+        <button class="btn-primary o-btn" data-no="{{item.orderNo}}" bindtap="payOrder">去支付</button>
+      </block>
+
+      <!-- 待发货 -->
+      <block wx:elif="{{item.status === 'paid'}}">
+        <button class="btn-outline o-btn" data-no="{{item.orderNo}}" bindtap="goLogistics">查看物流</button>
+        <button class="btn-text o-btn" data-no="{{item.orderNo}}" bindtap="applyAfterSale">申请退换</button>
+      </block>
+
+      <!-- 待收货 -->
+      <block wx:elif="{{item.status === 'shipped'}}">
+        <button class="btn-outline o-btn" data-no="{{item.orderNo}}" bindtap="goLogistics">查看物流</button>
+        <button class="btn-text o-btn" data-no="{{item.orderNo}}" bindtap="applyAfterSale">申请退换</button>
+        <button class="btn-primary o-btn" data-no="{{item.orderNo}}" bindtap="onStatusAction">确认收货</button>
+      </block>
+
+      <!-- 已完成 -->
+      <block wx:elif="{{item.status === 'completed'}}">
+        <button class="btn-outline o-btn" data-no="{{item.orderNo}}" bindtap="goLogistics">查看物流</button>
+        <button wx:if="{{!item.reviewed}}" class="btn-primary o-btn" data-no="{{item.orderNo}}"
+                bindtap="goReview">评价作品</button>
+        <button wx:else class="btn-outline o-btn" data-no="{{item.orderNo}}"
+                bindtap="goAppendReview">追加评价</button>
+      </block>
+
+      <!-- 已取消 / 已关闭 -->
+      <block wx:elif="{{item.status === 'cancelled' || item.status === 'closed'}}">
+        <text class="o-muted">订单已{{item.statusText}}</text>
+      </block>
+
+      <!-- 退款中 -->
+      <block wx:else>
+        <button class="btn-outline o-btn" data-no="{{item.orderNo}}" data-asno="{{item.afterSaleNo}}"
+                bindtap="goAfterSaleDetail">查看售后进度</button>
+      </block>
+    </view>
+  </view>
+
+  <view class="foot-tip">— 匠人发货后平台托管，确认收货 7 天自动放款 —</view>
+</view>

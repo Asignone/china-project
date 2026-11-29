@@ -1,0 +1,154 @@
+<!-- pages/admin-product-review/admin-product-review.wxml — 平台 · 商品审核详情（P3-B） -->
+<view class="page">
+
+  <!-- 加载 -->
+  <view class="state" wx:if="{{loading}}">
+    <view class="dot"></view>
+    <text class="state-t">正在加载作品资料…</text>
+  </view>
+
+  <!-- 失败：可重试 / 返回，不展示任何伪造资料 -->
+  <view class="state err" wx:elif="{{errorText}}">
+    <text class="err-ico">⚠️</text>
+    <text class="err-t">加载失败</text>
+    <text class="err-s">{{errorText}}</text>
+    <view class="err-acts">
+      <text class="btn-sm primary" bindtap="retry">重试</text>
+      <text class="btn-sm" bindtap="goBack">返回</text>
+    </view>
+  </view>
+
+  <block wx:elif="{{detail}}">
+
+    <!-- 审核结果：成功后就地展示 -->
+    <view class="result card {{result.decision}}" wx:if="{{result}}">
+      <view class="rs-top">
+        <text class="rs-ico">{{result.decision === 'approve' ? '✓' : '!'}}</text>
+        <view class="rs-l">
+          <view class="rs-t">{{result.title}} · {{result.statusText}}</view>
+          <view class="rs-s">{{result.desc}}</view>
+        </view>
+      </view>
+      <view class="rs-note" wx:if="{{result.note}}">审核意见：{{result.note}}</view>
+      <view class="rs-acts">
+        <text class="btn-sm primary" bindtap="goBack">返回审核队列</text>
+      </view>
+    </view>
+
+    <!-- 头部 -->
+    <view class="head card">
+      <view class="h-top">
+        <text class="h-title">{{detail.title || '未命名作品'}}</text>
+        <text class="st-chip st-{{detail.status}}">{{detail.statusText}}</text>
+      </view>
+      <view class="h-sub">{{detail.shopName || '未知店铺'}}<text class="h-sid" wx:if="{{detail.sid}}">{{detail.sid}}</text></view>
+      <view class="h-meta">编号 {{detail.productNo || '-'}}<text class="h-copy" wx:if="{{detail.productNo}}" bindtap="copyNo">复制</text></view>
+      <view class="h-meta">提交审核 {{detail.submittedText}} · 更新 {{detail.updatedAt || '-'}}</view>
+      <view class="h-reject" wx:if="{{detail.rejectText}}">最近驳回：{{detail.rejectText}}</view>
+    </view>
+
+    <!-- 图集 -->
+    <view class="gal card" wx:if="{{detail.imgs.length}}">
+      <swiper class="gal-swiper" circular bindchange="onSwiperChange">
+        <swiper-item wx:for="{{detail.imgs}}" wx:key="url">
+          <image class="gal-img" src="{{item.url}}" mode="aspectFill" data-url="{{item.url}}" bindtap="previewImg" />
+        </swiper-item>
+      </swiper>
+      <view class="gal-idx">{{activeImg + 1}} / {{detail.imgs.length}}</view>
+      <view class="gal-tip">点击图片可放大查看</view>
+    </view>
+
+    <!-- 视频 -->
+    <view class="sec card" wx:if="{{detail.video}}">
+      <view class="sec-t">作品视频</view>
+      <video class="video" src="{{detail.video.url}}" poster="{{detail.video.poster}}"
+             controls object-fit="contain"></video>
+      <view class="video-bar">
+        <text class="video-d" wx:if="{{detail.video.durationText}}">时长 {{detail.video.durationText}}</text>
+        <text class="video-open" bindtap="openVideo">全屏查看 ›</text>
+      </view>
+    </view>
+
+    <!-- 介绍图 -->
+    <view class="sec card" wx:if="{{detail.introImgs.length}}">
+      <view class="sec-t">详情介绍图<text class="sec-n">{{detail.introImgs.length}} 张</text></view>
+      <view class="intro-grid">
+        <image class="intro-img" wx:for="{{detail.introImgs}}" wx:key="url" src="{{item.url}}"
+               mode="aspectFill" data-url="{{item.url}}" bindtap="previewIntro" />
+      </view>
+    </view>
+
+    <!-- 资料 -->
+    <view class="sec card">
+      <view class="sec-t">作品资料</view>
+      <view class="row" wx:for="{{detail.infoRows}}" wx:key="k">
+        <text class="row-k">{{item.k}}</text>
+        <text class="row-v">{{item.v}}</text>
+      </view>
+      <view class="tags" wx:if="{{detail.tags.length}}">
+        <text class="tag" wx:for="{{detail.tags}}" wx:key="*this">{{item}}</text>
+      </view>
+    </view>
+
+    <!-- 描述 -->
+    <view class="sec card" wx:if="{{detail.description}}">
+      <view class="sec-t">作品描述</view>
+      <text class="desc">{{detail.description}}</text>
+    </view>
+
+    <!-- 材质工艺 -->
+    <view class="sec card">
+      <view class="sec-t">材质工艺</view>
+      <view class="row" wx:for="{{detail.materialRows}}" wx:key="k">
+        <text class="row-k">{{item.k}}</text>
+        <text class="row-v">{{item.v}}</text>
+      </view>
+      <block wx:if="{{detail.specRows.length}}">
+        <view class="row" wx:for="{{detail.specRows}}" wx:key="k">
+          <text class="row-k">{{item.k}}</text>
+          <text class="row-v">{{item.v}}</text>
+        </view>
+      </block>
+    </view>
+
+    <!-- 审核流转 -->
+    <view class="sec card" wx:if="{{detail.hasAuditLogs}}">
+      <view class="sec-t">审核流转<text class="sec-n">最近 {{detail.auditLogs.length}} 条</text></view>
+      <view class="log" wx:for="{{detail.auditLogs}}" wx:key="k">
+        <view class="log-dot log-{{item.toStatus}}"></view>
+        <view class="log-main">
+          <view class="log-flow">{{item.flowText}}</view>
+          <view class="log-note" wx:if="{{item.note}}">{{item.note}}</view>
+          <view class="log-time">{{item.createdAt}}</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 底部动作：只有待审才出现 -->
+    <view class="bar" wx:if="{{detail.canAudit}}">
+      <view class="bar-btn ghost {{submitting ? 'disabled' : ''}}" bindtap="openReject">驳回</view>
+      <view class="bar-btn primary {{submitting ? 'disabled' : ''}}" bindtap="onApprove">{{submitting ? '处理中…' : '通过审核'}}</view>
+    </view>
+    <view class="bar-done" wx:else>该作品当前为「{{detail.statusText}}」，无需审核</view>
+  </block>
+
+  <!-- 驳回面板 -->
+  <view class="mask" wx:if="{{rejectOpen}}" catchtouchmove="noop" bindtap="closeReject">
+    <view class="sheet" catchtap="noop">
+      <view class="sh-t">驳回作品</view>
+      <view class="sh-s">原因会原样展示给商家，请写清需要修改的地方</view>
+      <textarea class="sh-ta" placeholder="例如：主图与实物色差过大，请重新拍摄" value="{{rejectReason}}"
+                maxlength="{{reasonMax}}" bindinput="onReasonInput" auto-height></textarea>
+      <view class="sh-quick">
+        <text class="q" wx:for="{{quickReasons}}" wx:key="*this" data-text="{{item}}"
+              bindtap="pickQuickReason">{{item}}</text>
+      </view>
+      <view class="sh-count">{{reasonLen}} / {{reasonMax}}</view>
+      <view class="sh-err" wx:if="{{rejectError}}">{{rejectError}}</view>
+      <view class="sh-acts">
+        <view class="sh-btn" bindtap="closeReject">取消</view>
+        <view class="sh-btn primary {{submitting ? 'disabled' : ''}}" bindtap="confirmReject">{{submitting ? '提交中…' : '确认驳回'}}</view>
+      </view>
+    </view>
+  </view>
+</view>

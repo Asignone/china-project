@@ -1,0 +1,46 @@
+/* pages/orders/orders.wxss */
+.page { padding: 16rpx 24rpx 60rpx; }
+
+.tabs { display: flex; position: sticky; top: 0; background: #F6EEE2; z-index: 2; padding: 8rpx 0 4rpx; }
+.tab {
+  flex: 1; text-align: center; font-size: 27rpx; color: #8B7E70; padding: 18rpx 0; position: relative;
+}
+.tab.on { color: #B06550; font-weight: 700; }
+.tab.on::after {
+  content: ''; position: absolute; left: 50%; transform: translateX(-50%); bottom: 4rpx;
+  width: 44rpx; height: 6rpx; border-radius: 4rpx; background: #B06550;
+}
+
+.empty { display: flex; flex-direction: column; align-items: center; padding-top: 150rpx; }
+.empty-circle { width: 160rpx; height: 160rpx; border-radius: 50%; background: #FFFCF7; display: flex; align-items: center; justify-content: center; font-size: 80rpx; box-shadow: 0 8rpx 26rpx rgba(140,74,56,.08); }
+.empty-t { margin-top: 30rpx; font-size: 30rpx; color: #6B5E52; font-weight: 600; }
+.empty-s { margin-top: 10rpx; font-size: 24rpx; color: #A99B8C; }
+.go-btn { margin-top: 34rpx; width: 240rpx; height: 76rpx; line-height: 76rpx; font-size: 28rpx; }
+
+/* 订单卡 */
+.order-card { padding: 26rpx; margin-top: 20rpx; }
+.o-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 16rpx; border-bottom: 1rpx solid #F0E6D8; }
+.o-no { font-size: 24rpx; color: #9A8B7C; }
+.o-status { font-size: 26rpx; font-weight: 700; }
+.st-unpaid { color: #C0392B; }
+.st-paid { color: #B06550; }
+.st-shipped { color: #4E7499; }
+.st-done { color: #7A8C5E; }
+.st-afterSale { color: #A67B22; }
+
+.o-products { padding: 6rpx 0; }
+.op-row { display: flex; align-items: center; padding: 14rpx 0; }
+.op-thumb { width: 120rpx; height: 120rpx; border-radius: 12rpx; overflow: hidden; flex-shrink: 0; }
+.op-img { width: 120rpx; height: 120rpx; }
+.op-info { flex: 1; margin-left: 18rpx; min-width: 0; }
+.op-title { font-size: 27rpx; font-weight: 600; color: #3B322B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-meta { font-size: 22rpx; color: #A99B8C; margin-top: 6rpx; }
+
+.o-total { text-align: right; font-size: 24rpx; color: #6B5E52; padding: 8rpx 0 4rpx; border-top: 1rpx dashed #EFE4D4; margin-top: 6rpx; padding-top: 16rpx; }
+.o-time { font-size: 21rpx; color: #BDB0A2; margin-top: 6rpx; }
+
+.o-actions { display: flex; justify-content: flex-end; align-items: center; margin-top: 18rpx; gap: 16rpx; }
+.o-btn { height: 66rpx; line-height: 62rpx; font-size: 26rpx; margin: 0; padding: 0 26rpx; border-radius: 999rpx; }
+.btn-text.o-btn { color: #B06550; padding: 0 6rpx; }
+
+.foot-tip { text-align: center; font-size: 21rpx; color: #C9BCAE; margin-top: 40rpx; letter-spacing: 1rpx; }

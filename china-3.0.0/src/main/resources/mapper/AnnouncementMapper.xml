@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.content.mapper.AnnouncementMapper">
+
+    <!-- 列清单：唯一出处，避免每条 SQL 各写一份导致漏列 -->
+    <sql id="cols">
+        a.id,
+        a.title,
+        a.content,
+        a.type,
+        a.audience_scope,
+        a.is_top,
+        a.status,
+        a.scheduled_at,
+        a.published_at,
+        a.withdrawn_at,
+        a.created_by,
+        a.created_at,
+        (SELECT COUNT(*) FROM announcement_read r WHERE r.announcement_id = a.id) AS read_count
+    </sql>
+
+    <!-- 动态条件只出现在这里；入参全部来自服务端组装的 Query 对象 -->
+    <sql id="where">
+        <where>
+            <if test="q.status != null and q.status != ''">
+                AND a.status = #{q.status}
+            </if>
+            <if test="q.type != null and q.type != ''">
+                AND a.type = #{q.type}
+            </if>
+            <if test="q.audienceScope != null and q.audienceScope != ''">
+                AND a.audience_scope = #{q.audienceScope}
+            </if>
+            <if test="q.keyword != null and q.keyword != ''">
+                AND (a.title LIKE CONCAT('%', #{q.keyword}, '%')
+                     OR a.content LIKE CONCAT('%', #{q.keyword}, '%'))
+            </if>
+        </where>
+    </sql>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*)
+        FROM platform_announcement a
+        <include refid="where"/>
+    </select>
+
+    <select id="selectPage"
+            resultType="com.zhichi.zhichibackend.module.content.mapper.AnnouncementMapper$AnnouncementRow">
+        SELECT <include refid="cols"/>
+        FROM platform_announcement a
+        <include refid="where"/>
+        ORDER BY a.is_top DESC, a.created_at DESC, a.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="selectById"
+            resultType="com.zhichi.zhichibackend.module.content.mapper.AnnouncementMapper$AnnouncementRow">
+        SELECT <include refid="cols"/>
+        FROM platform_announcement a
+        WHERE a.id = #{id}
+    </select>
+
+    <select id="countByStatus"
+            resultType="com.zhichi.zhichibackend.module.content.mapper.AnnouncementMapper$StatusCount">
+        SELECT status, COUNT(*) AS cnt
+        FROM platform_announcement
+        GROUP BY status
+    </select>
+
+    <!-- 定向分布：按 audience_scope 计数 -->
+    <select id="countByScope"
+            resultType="com.zhichi.zhichibackend.module.content.mapper.AnnouncementMapper$ScopeCount">
+        SELECT audience_scope, COUNT(*) AS cnt
+        FROM platform_announcement
+        GROUP BY audience_scope
+    </select>
+
+    <!-- KPI "累计阅读"：真实已读记录数，库中无 views 列 -->
+    <select id="countReads" resultType="long">
+        SELECT COUNT(*) FROM announcement_read
+    </select>
+
+    <!--
+      创建人只取服务端身份（Identity），请求体里的 createdBy 一律忽略。
+      published_at 只在"立即发布"时写，由 Service 决定传值。
+    -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO platform_announcement
+            (title, content, type, audience_scope, is_top, status,
+             scheduled_at, published_at, withdrawn_at, created_by, created_at)
+        VALUES
+            (#{title}, #{content}, #{type}, #{audienceScope}, #{isTop}, #{status},
+             #{scheduledAt}, #{publishedAt}, NULL, #{createdBy}, CURRENT_TIMESTAMP(3))
+    </insert>
+
+    <!--
+      内容编辑：状态一并重算（定时/立即发布），并用 expected_status 做并发谓词。
+      不写 created_by / created_at —— 归属与创建时间不可被编辑修改。
+    -->
+    <update id="updateContent">
+        UPDATE platform_announcement
+        SET title          = #{title},
+            content        = #{content},
+            type           = #{type},
+            audience_scope = #{audienceScope},
+            is_top         = #{isTop},
+            status         = #{status},
+            scheduled_at   = #{scheduledAt},
+            published_at   = #{publishedAt},
+            withdrawn_at   = #{withdrawnAt}
+        WHERE id = #{id}
+          AND status = #{expectedStatus}
+    </update>
+
+    <!-- 发布：草稿/定时 → 已发布；scheduled_at 保留以便追溯原定时间 -->
+    <update id="markPublished">
+        UPDATE platform_announcement
+        SET status       = 'published',
+            published_at = #{publishedAt}
+        WHERE id = #{id}
+          AND status IN ('draft', 'scheduled')
+    </update>
+
+    <!-- 定时到点自动生效（列表查询前执行；只动到点的 scheduled，幂等） -->
+    <update id="flushDueScheduled">
+        UPDATE platform_announcement
+        SET status       = 'published',
+            published_at = #{now}
+        WHERE status = 'scheduled'
+          AND scheduled_at IS NOT NULL
+          AND scheduled_at &lt;= #{now}
+    </update>
+
+    <update id="markWithdrawn">
+        UPDATE platform_announcement
+        SET status       = 'withdrawn',
+            withdrawn_at = #{withdrawnAt}
+        WHERE id = #{id}
+          AND status IN ('published', 'scheduled')
+    </update>
+
+    <update id="markDraft">
+        UPDATE platform_announcement
+        SET status       = 'draft',
+            scheduled_at = NULL
+        WHERE id = #{id}
+          AND status = 'withdrawn'
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM platform_announcement
+        WHERE id = #{id}
+          AND status IN ('draft', 'withdrawn')
+    </delete>
+
+</mapper>

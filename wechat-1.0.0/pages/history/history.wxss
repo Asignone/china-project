@@ -1,0 +1,29 @@
+/* pages/history/history.wxss */
+.page { padding: 20rpx 24rpx 60rpx; }
+.card { margin-bottom: 18rpx; }
+
+.head { display: flex; align-items: flex-end; padding: 8rpx 4rpx 20rpx; }
+.head-l { flex: 1; }
+.head-t { font-size: 38rpx; font-weight: 800; color: #3B322B; }
+.head-s { margin-top: 8rpx; font-size: 23rpx; color: #A99B8C; }
+.head-clear { font-size: 25rpx; color: #B06550; }
+
+.g-title { font-size: 25rpx; color: #B06550; font-weight: 700; margin: 14rpx 0 12rpx 6rpx; letter-spacing: 1rpx; }
+
+.item { display: flex; align-items: center; padding: 22rpx; }
+.it-thumb { width: 130rpx; height: 130rpx; border-radius: 14rpx; overflow: hidden; margin-right: 20rpx; flex: none; }
+.it-img { width: 100%; height: 100%; }
+.it-info { flex: 1; }
+.it-title { font-size: 28rpx; font-weight: 600; color: #3B322B; }
+.it-meta { margin-top: 8rpx; font-size: 22rpx; color: #A99B8C; }
+.it-price { margin-top: 10rpx; font-size: 28rpx; font-weight: 800; color: #C0392B; }
+.it-rm {
+  width: 48rpx; height: 48rpx; border-radius: 50%; background: #F5EDE2; color: #A99B8C;
+  display: flex; align-items: center; justify-content: center; font-size: 30rpx; flex: none;
+}
+
+.empty { display: flex; flex-direction: column; align-items: center; padding: 120rpx 0; }
+.empty-circle { font-size: 92rpx; opacity: .5; }
+.empty-t { margin-top: 22rpx; font-size: 30rpx; color: #6B5E52; }
+.empty-s { margin-top: 10rpx; font-size: 24rpx; color: #A99B8C; }
+.go-btn { margin-top: 34rpx; width: 260rpx; height: 76rpx; line-height: 76rpx; font-size: 27rpx; }

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.shop.mapper.ShopMemberMapper">
+
+    <!--
+      当前用户的全部有效店铺。
+      为什么不用 LIMIT 1：一人多店时结果不确定，等于用执行计划决定"我的店是哪家"。
+      多店由 ShopGuard 显式判定为数据异常（500/50000），不在此处截断。
+    -->
+    <select id="selectShopIdsByUserId" resultType="long">
+        SELECT m.shop_id
+        FROM shop_member m
+        JOIN shop s ON s.id = m.shop_id
+                   AND s.status = 'active'
+                   AND s.deleted_at IS NULL
+        WHERE m.user_id = #{userId}
+          AND m.status = 'active'
+        ORDER BY m.shop_id ASC
+    </select>
+
+    <!--
+      单店成员关系：一次取回 member_role / 成员状态 / 店铺状态，
+      供 requireMember 与 requireOwner 共用，避免"先查成员再查店铺"的两次往返与竞态。
+    -->
+    <select id="selectMembership"
+            resultType="com.zhichi.zhichibackend.module.shop.mapper.ShopMemberMapper$MemberRow">
+        SELECT m.member_role,
+               m.status        AS member_status,
+               s.status        AS shop_status,
+               s.deleted_at    AS shop_deleted_at
+        FROM shop_member m
+        JOIN shop s ON s.id = m.shop_id
+        WHERE m.shop_id = #{shopId}
+          AND m.user_id = #{userId}
+    </select>
+
+    <!-- 作品 → 店铺。作品或店铺任一软删都视为不存在（不泄露"这里曾经有过"）。 -->
+    <select id="selectProductShopId" resultType="long">
+        SELECT p.shop_id
+        FROM product p
+        JOIN shop s ON s.id = p.shop_id
+                   AND s.deleted_at IS NULL
+        WHERE p.id = #{productId}
+          AND p.deleted_at IS NULL
+    </select>
+
+    <!-- T0-5 审批通过：插入店主关系。uk_shop_user 兜底防重复。 -->
+    <insert id="insertOwner">
+        INSERT INTO shop_member (shop_id, user_id, member_role, status)
+        VALUES (#{shopId}, #{userId}, 'owner', 'active')
+    </insert>
+
+</mapper>

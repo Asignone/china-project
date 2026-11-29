@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  支付交易（W6-4）。只服务 Mock 通道；真实通道接入时在同一张表上扩展 provider 取值与回调写入。
+-->
+<mapper namespace="com.zhichi.zhichibackend.module.payment.mapper.PaymentMapper">
+
+    <sql id="txnColumns">
+        id, order_id AS orderId, provider, provider_transaction_no AS providerTransactionNo,
+        amount, status, request_id AS requestId, paid_at AS paidAt, created_at AS createdAt
+    </sql>
+
+    <select id="selectByRequestId"
+            resultType="com.zhichi.zhichibackend.module.payment.mapper.PaymentMapper$TransactionRow">
+        SELECT <include refid="txnColumns"/>
+        FROM payment_transaction
+        WHERE request_id = #{requestId}
+    </select>
+
+    <select id="selectSuccessByOrder"
+            resultType="com.zhichi.zhichibackend.module.payment.mapper.PaymentMapper$TransactionRow">
+        SELECT <include refid="txnColumns"/>
+        FROM payment_transaction
+        WHERE order_id = #{orderId}
+          AND provider = #{provider}
+          AND status = 'success'
+        ORDER BY id DESC
+        LIMIT 1
+    </select>
+
+    <insert id="insertTransaction">
+        INSERT INTO payment_transaction
+            (order_id, provider, provider_transaction_no, amount, status, request_id, paid_at, raw_response)
+        VALUES
+            (#{orderId}, #{provider}, #{providerTransactionNo,jdbcType=VARCHAR}, #{amount},
+             #{status}, #{requestId}, #{paidAt,jdbcType=TIMESTAMP}, CAST(#{rawResponse} AS JSON))
+    </insert>
+
+</mapper>

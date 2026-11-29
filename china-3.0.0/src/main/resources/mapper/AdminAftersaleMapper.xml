@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.admin.mapper.AdminAftersaleMapper">
+
+    <sql id="aftersaleWhere">
+        WHERE 1 = 1
+        <if test="status != null">
+            AND ar.status = #{status}
+        </if>
+        <if test="type != null">
+            AND ar.type = #{type}
+        </if>
+        <if test="shopId != null">
+            AND so.shop_id = #{shopId}
+        </if>
+        <if test="keyword != null">
+            AND (ar.aftersale_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR o.order_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR u.nickname LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="createdFrom != null">
+            AND ar.created_at &gt;= #{createdFrom}
+        </if>
+        <if test="createdTo != null">
+            AND ar.created_at &lt; #{createdTo}
+        </if>
+    </sql>
+
+    <sql id="aftersaleColumns">
+        ar.id, ar.aftersale_no, ar.order_id, ar.shop_order_id, ar.type, ar.reason_code,
+        ar.description, ar.requested_amount, ar.approved_amount, ar.status,
+        ar.created_at, ar.resolved_at,
+        o.order_no, so.shop_id, s.name AS shop_name, u.nickname AS buyer_nickname,
+        TIMESTAMPDIFF(HOUR, ar.created_at, COALESCE(ar.resolved_at, NOW())) AS aging_hours
+    </sql>
+
+    <!-- 计数与列表共用同一份筛选：JOIN 顺序固定（ar → orders → shop_orders → shop），
+         避免某个 <if> 用到尚未 JOIN 的表 -->
+    <select id="countAftersales" resultType="long">
+        SELECT COUNT(*)
+        FROM aftersale_request ar
+        JOIN orders o ON o.id = ar.order_id
+        JOIN shop_orders so ON so.id = ar.shop_order_id
+        JOIN shop s ON s.id = so.shop_id
+        LEFT JOIN user_account u ON u.id = ar.applicant_user_id AND u.deleted_at IS NULL
+        <include refid="aftersaleWhere"/>
+    </select>
+
+    <select id="selectAftersales"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminAftersaleMapper$Row">
+        SELECT <include refid="aftersaleColumns"/>
+        FROM aftersale_request ar
+        JOIN orders o ON o.id = ar.order_id
+        JOIN shop_orders so ON so.id = ar.shop_order_id
+        JOIN shop s ON s.id = so.shop_id
+        LEFT JOIN user_account u ON u.id = ar.applicant_user_id AND u.deleted_at IS NULL
+        <include refid="aftersaleWhere"/>
+        ORDER BY ar.created_at DESC, ar.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countByStatus"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminAftersaleMapper$StatusCount">
+        SELECT status, COUNT(*) AS total
+        FROM aftersale_request
+        GROUP BY status
+    </select>
+
+</mapper>

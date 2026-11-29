@@ -1,0 +1,47 @@
+<!-- pages/service/service.wxml -->
+<view class="page">
+
+  <!-- 客服卡 -->
+  <view class="hero card">
+    <view class="hero-av">瓷</view>
+    <view class="hero-info">
+      <view class="hero-t">执瓷平台客服 · 小执</view>
+      <view class="hero-s">在线时间 9:00 - 21:00 · 平均 1 分钟响应</view>
+    </view>
+    <view class="hero-chat" bindtap="onChat">在线咨询</view>
+  </view>
+
+  <!-- 联系渠道 -->
+  <view class="panel card">
+    <view class="ph">联系方式</view>
+    <view class="menu-item" bindtap="onChat"><text class="mi-ico">💬</text>在线客服<text class="mi-val">1 对 1 沟通</text><text class="arrow">›</text></view>
+    <view class="menu-item" bindtap="callService"><text class="mi-ico">📞</text>客服热线<text class="mi-val">400-888-8888</text><text class="arrow">›</text></view>
+    <view class="menu-item" bindtap="copyWechat"><text class="mi-ico">🟢</text>客服微信<text class="mi-val">zhici_service</text><text class="arrow">›</text></view>
+  </view>
+
+  <!-- 常见问题 -->
+  <view class="panel card">
+    <view class="ph">常见问题</view>
+    <block wx:for="{{faqs}}" wx:key="g" wx:for-item="group">
+      <view class="faq-group">{{group.g}}</view>
+      <view class="faq" wx:for="{{group.items}}" wx:for-item="f" wx:key="q"
+            data-k="{{group.g}}-{{index}}" bindtap="toggleFaq">
+        <view class="faq-q">
+          <text class="fq-t">{{f.q}}</text>
+          <text class="fq-arrow">{{openKey === group.g + '-' + index ? '−' : '+'}}</text>
+        </view>
+        <view class="faq-a" wx:if="{{openKey === group.g + '-' + index}}">{{f.a}}</view>
+      </view>
+    </block>
+  </view>
+
+  <!-- 意见反馈 -->
+  <view class="panel card">
+    <view class="ph">意见反馈</view>
+    <textarea class="ta" placeholder="遇到问题或有建议？告诉我们，我们会尽快跟进"
+              value="{{feedback}}" bindinput="onFeedback" maxlength="300" auto-height />
+    <button class="btn-primary fb-btn" bindtap="submitFeedback" disabled="{{submitting}}">
+      {{submitting ? '提交中…' : '提交反馈'}}
+    </button>
+  </view>
+</view>

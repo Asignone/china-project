@@ -1,0 +1,123 @@
+<!-- pages/aftersale/aftersale.wxml -->
+<view class="page">
+
+  <!-- ============ 申请模式 ============ -->
+  <block wx:if="{{mode === 'create'}}">
+    <!-- 订单摘要 -->
+    <view class="panel card" wx:if="{{order}}">
+      <view class="op" wx:for="{{order.products}}" wx:key="id">
+        <view class="op-thumb" style="background:linear-gradient(150deg,{{item.hue[0]}},{{item.hue[1]}})">
+          <image class="op-img" src="{{item.cover}}" mode="aspectFill" />
+        </view>
+        <view class="op-info">
+          <view class="op-title">{{item.title}}</view>
+          <view class="op-meta">{{item.artisan}} · ¥{{item.price}} ×{{item.count}}</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 售后类型 -->
+    <view class="panel card">
+      <view class="ph">售后类型</view>
+      <view class="type-row">
+        <view class="type {{type === item.k ? 'on' : ''}}" wx:for="{{types}}" wx:key="k"
+              data-k="{{item.k}}" bindtap="pickType">
+          <text class="ty-n">{{item.n}}</text>
+          <text class="ty-d">{{item.d}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 退款金额 / 方式 -->
+    <view class="panel card">
+      <view class="amount-row">
+        <text class="ar-l">{{type === 'exchange' ? '换货方式' : '退款金额'}}</text>
+        <text class="ar-v" wx:if="{{type !== 'exchange'}}">¥{{amount}}</text>
+        <text class="ar-v" wx:else>{{refundText}}</text>
+      </view>
+      <view class="amount-tip" wx:if="{{type !== 'exchange'}}">款项将{{refundText}}，1-3 个工作日到账</view>
+    </view>
+
+    <!-- 原因 -->
+    <view class="panel card">
+      <view class="ph">售后原因</view>
+      <view class="reasons">
+        <view class="reason {{reason === item ? 'on' : ''}}" wx:for="{{reasons}}" wx:key="*this"
+              data-r="{{item}}" bindtap="pickReason">{{item}}</view>
+      </view>
+    </view>
+
+    <!-- 说明 + 图片 -->
+    <view class="panel card">
+      <view class="ph">问题描述与凭证</view>
+      <textarea class="ta" placeholder="请描述遇到的问题，如破损位置、色差情况等"
+                value="{{desc}}" bindinput="onDesc" maxlength="300" auto-height />
+      <view class="imgs">
+        <view class="img-box" wx:for="{{imgs}}" wx:key="*this">
+          <image class="img" src="{{item}}" mode="aspectFill" data-src="{{item}}" bindtap="previewImg" />
+          <view class="img-del" data-i="{{index}}" catchtap="removeImg">×</view>
+        </view>
+        <view class="img-add" wx:if="{{imgs.length < 6}}" bindtap="chooseImgs">
+          <text class="ia-plus">＋</text>
+          <text class="ia-t">凭证</text>
+        </view>
+      </view>
+      <view class="img-tip">上传破损或色差照片，有助于快速通过审核</view>
+    </view>
+
+    <!-- 规则 -->
+    <view class="panel card rule">
+      <view class="rule-t">售后规则</view>
+      <view class="rule-i">· 七天无理由退货：签收次日起 7 天内可申请（定制作品除外）</view>
+      <view class="rule-i">· 运输破损：拍照留证，平台核实后可全额退款或补发</view>
+      <view class="rule-i">· 纠纷处理：商家拒绝或超时未处理，可申请平台仲裁</view>
+    </view>
+
+    <view class="submit-bar">
+      <button class="btn-primary sub-btn" bindtap="submit" disabled="{{submitting}}">
+        {{submitting ? '提交中…' : '提交申请'}}
+      </button>
+    </view>
+  </block>
+
+  <!-- ============ 进度模式 ============ -->
+  <block wx:else>
+    <view class="panel card status-card">
+      <view class="sc-status">{{record.statusText}}</view>
+      <view class="sc-no">售后单号 {{record.no}}</view>
+      <view class="sc-type">{{record.typeText}} · {{record.refundText}}</view>
+    </view>
+
+    <view class="panel card">
+      <view class="ph">处理进度</view>
+      <view class="timeline">
+        <view class="tl-item {{item.done ? 'done' : ''}} {{item.current ? 'current' : ''}}" wx:for="{{progress}}" wx:key="k">
+          <view class="tl-node">
+            <view class="tl-dot"></view>
+            <view class="tl-line" wx:if="{{index < progress.length - 1}}"></view>
+          </view>
+          <view class="tl-body">
+            <view class="tl-t">{{item.t}}</view>
+            <view class="tl-d">{{item.d}}</view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="panel card">
+      <view class="ph">申请信息</view>
+      <view class="info-row"><text class="ir-k">售后原因</text><text class="ir-v">{{record.reason}}</text></view>
+      <view class="info-row" wx:if="{{record.desc}}"><text class="ir-k">问题描述</text><text class="ir-v">{{record.desc}}</text></view>
+      <view class="info-row"><text class="ir-k">{{record.type === 'exchange' ? '换货方式' : '退款金额'}}</text>
+        <text class="ir-v">{{record.type === 'exchange' ? record.refundText : '¥' + record.amount}}</text></view>
+      <view class="info-imgs" wx:if="{{record.imgs.length}}">
+        <image class="ii" wx:for="{{record.imgs}}" wx:key="*this" src="{{item}}" mode="aspectFill" />
+      </view>
+    </view>
+
+    <view class="foot-acts">
+      <button class="btn-outline f-btn" bindtap="urge">提醒商家</button>
+      <button class="btn-primary f-btn" bindtap="goHome">返回首页</button>
+    </view>
+  </block>
+</view>

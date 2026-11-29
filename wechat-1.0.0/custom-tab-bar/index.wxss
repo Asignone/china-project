@@ -1,0 +1,56 @@
+/* custom-tab-bar/index.wxss — Etsy 风格圆角胶囊 TabBar */
+.tab-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  background: #FFFFFF;
+  box-shadow: 0 -4rpx 24rpx rgba(44, 37, 33, 0.06);
+}
+
+.tab-bar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  height: 96rpx;
+  padding: 0 20rpx;
+}
+
+.tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tab-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 64rpx;
+  padding: 0 28rpx;
+  border-radius: 999rpx;
+  transition: all .2s ease-out;
+}
+
+.tab-icon {
+  font-size: 30rpx;
+  margin-right: 8rpx;
+  color: #8E8379;
+}
+
+.tab-text {
+  font-size: 24rpx;
+  color: #8E8379;
+}
+
+.tab.on .tab-pill {
+  background: #F3EAE4;
+}
+
+.tab.on .tab-icon,
+.tab.on .tab-text {
+  color: #B06550;
+  font-weight: 700;
+}

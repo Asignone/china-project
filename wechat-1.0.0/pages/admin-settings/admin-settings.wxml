@@ -1,0 +1,244 @@
+<!-- pages/admin-settings/admin-settings.wxml — 管理员 · 平台设置 -->
+<view class="page">
+
+  <view class="hd">
+    <text class="hd-t">平台设置</text>
+    <text class="hd-d">影响全平台用户与商家的经营参数</text>
+  </view>
+
+  <!-- KPI：当前关键参数快照 -->
+  <view class="kpi-row">
+    <view class="kpi-i">
+      <text class="k-n">{{s._settleText}}</text>
+      <text class="k-l">结算周期</text>
+    </view>
+    <view class="kpi-i">
+      <text class="k-n">{{s._commissionText}}</text>
+      <text class="k-l">平台佣金</text>
+    </view>
+    <view class="kpi-i">
+      <text class="k-n">{{s._shipLimitText}}</text>
+      <text class="k-l">发货时限</text>
+    </view>
+    <view class="kpi-i">
+      <text class="k-n">{{s.auditWorks ? '开' : '关'}}</text>
+      <text class="k-l">作品审核</text>
+    </view>
+  </view>
+
+  <!-- 与个人设置的区分说明 -->
+  <view class="diff">
+    <view class="diff-i mine">
+      <text class="diff-t">个人设置</text>
+      <text class="diff-d">通知偏好 · 隐私 · 账号安全 · 缓存</text>
+      <text class="diff-w">面向「我自己」</text>
+    </view>
+    <view class="diff-vs">VS</view>
+    <view class="diff-i plat">
+      <text class="diff-t">平台设置</text>
+      <text class="diff-d">交易规则 · 结算佣金 · 审核策略 · 风控 · 公告 · 运营开关</text>
+      <text class="diff-w">面向「全平台」</text>
+    </view>
+  </view>
+
+  <!-- Tab -->
+  <scroll-view class="tabs" scroll-x="true" enable-flex="true">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="key"
+      class="tab {{tab === item.key ? 'on' : ''}}"
+      data-k="{{item.key}}"
+      bindtap="switchTab"
+    ><text class="t-l">{{item.label}}</text></view>
+  </scroll-view>
+
+  <!-- ==================== 元数据驱动：五个设置分组 ==================== -->
+  <block wx:if="{{tab !== 'ops'}}">
+    <view class="group">
+      <view class="group-hd">
+        <text class="group-t mb0">{{view.title}}</text>
+        <text class="group-badge">{{view.items.length}} 项</text>
+      </view>
+      <text class="group-d">{{view.desc}}</text>
+
+      <!-- 布尔开关 -->
+      <block wx:for="{{view.items}}" wx:key="key">
+        <view wx:if="{{item.type === 'bool'}}" class="cell">
+          <view class="cell-l">
+            <text class="cell-n">{{item.name}}</text>
+            <text class="cell-d">{{item.hint}}</text>
+          </view>
+          <view class="sw {{item.boolVal ? 'on' : ''}}" data-k="{{item.key}}" bindtap="toggle">
+            <view class="sw-dot"></view>
+          </view>
+        </view>
+
+        <!-- 数字 -->
+        <view wx:elif="{{item.type === 'number'}}" class="cell" data-k="{{item.key}}" bindtap="openNum">
+          <view class="cell-l">
+            <text class="cell-n">{{item.name}}</text>
+            <text class="cell-d">{{item.hint}}</text>
+          </view>
+          <view class="cell-r">
+            <text class="cell-v">{{item.text}}</text>
+            <text class="cell-arrow">›</text>
+          </view>
+        </view>
+
+        <!-- 枚举 -->
+        <picker wx:elif="{{item.type === 'enum'}}" mode="selector" range="{{item.optionNames}}" value="{{item.index}}" data-k="{{item.key}}" bindchange="onEnumChange">
+          <view class="cell">
+            <view class="cell-l">
+              <text class="cell-n">{{item.name}}</text>
+              <text class="cell-d">{{item.hint}}</text>
+            </view>
+            <view class="cell-r">
+              <text class="cell-v">{{item.text}}</text>
+              <text class="cell-arrow">›</text>
+            </view>
+          </view>
+        </picker>
+
+        <!-- 文本 -->
+        <view wx:elif="{{item.type === 'text'}}" class="cell" data-k="{{item.key}}" bindtap="openText">
+          <view class="cell-l">
+            <text class="cell-n">{{item.name}}</text>
+            <text class="cell-d">{{item.hint}}</text>
+          </view>
+          <view class="cell-r">
+            <text class="cell-v ellip">{{item.key === 'notice' ? (item.text.length > 14 ? item.brief : item.text) : item.text}}</text>
+            <text class="cell-arrow">›</text>
+          </view>
+        </view>
+      </block>
+    </view>
+
+    <!-- 佣金示例说明（结算佣金组专属） -->
+    <view wx:if="{{tab === 'settle'}}" class="tip">
+      <text class="tip-t">佣金计算示例</text>
+      <text class="tip-d">作品成交价 ¥1000 → 商家实收 ¥{{s._sampleSettle}}，平台佣金 ¥{{s._sampleFee}}。</text>
+    </view>
+
+    <!-- 组合提示：风控组动态说明 -->
+    <view wx:if="{{tab === 'risk'}}" class="group">
+      <text class="group-t">已生效规则</text>
+      <view class="rule"><text class="rule-i">1</text><text class="rule-t">超时未发货：待发货订单超过 {{s._shipLimitText}} 未发货 → 高风险</text></view>
+      <view class="rule"><text class="rule-i">2</text><text class="rule-t">大额订单：金额 ≥ {{s._bigAmountText}} → 需关注</text></view>
+      <view class="rule"><text class="rule-i">3</text><text class="rule-t">售后超时：争议超过 {{s._escalateText}} 未受理 → 自动升级优先处理</text></view>
+      <view class="rule"><text class="rule-i">4</text><text class="rule-t">短时多单：同地址 24h 内 ≥ {{s._repeatTimesText}} → 需关注</text></view>
+      <view class="rule"><text class="rule-i">5</text><text class="rule-t">地址异常：收货地址缺失或过短 → 需关注</text></view>
+      <view class="rule"><text class="rule-i">6</text><text class="rule-t">售后中：订单存在未结争议 → 需关注</text></view>
+    </view>
+
+    <!-- 审核策略组：驳回冻结状态提示 -->
+    <view wx:if="{{tab === 'audit' && s.rejectFreeze}}" class="warn">
+      <text class="warn-t">⚠️ 驳回后自动冻结已开启</text>
+      <text class="warn-d">店铺资质被驳回时将自动暂停经营，商家需重新提交证照并通过审核后方可恢复。</text>
+    </view>
+
+    <!-- 公告组：关联到公告发布页 -->
+    <view wx:if="{{tab === 'notice'}}" class="link-card" bindtap="goAnnounce">
+      <view class="lc-l">
+        <text class="lc-t">前往「平台公告发布」</text>
+        <text class="lc-d">创建定时公告、按用户定向投放、查看阅读数据</text>
+      </view>
+      <text class="lc-arrow">›</text>
+    </view>
+
+    <!-- 公告组：公告内容编辑 -->
+    <view wx:if="{{tab === 'notice'}}" class="group">
+      <view class="group-hd">
+        <text class="group-t mb0">公告内容</text>
+        <text wx:if="{{!noticeEditing}}" class="group-act" bindtap="editNotice">编辑</text>
+      </view>
+
+      <view wx:if="{{noticeEditing}}" class="notice-edit">
+        <textarea
+          class="ta"
+          placeholder="请输入公告内容，将展示于首页与商家后台"
+          value="{{noticeDraft}}"
+          bindinput="onNoticeInput"
+          maxlength="160"
+        />
+        <text class="counter">{{noticeCount}}/160</text>
+        <view class="notice-acts">
+          <text class="na ghost" bindtap="cancelNotice">取消</text>
+          <text class="na main" bindtap="saveNotice">保存公告</text>
+        </view>
+      </view>
+
+      <view wx:else class="notice-box">
+        <text class="notice-ic">📢</text>
+        <text class="notice-v">{{s.notice}}</text>
+      </view>
+    </view>
+
+    <!-- 类目/标签关联入口 -->
+    <view wx:if="{{tab === 'trade'}}" class="link-card" bindtap="goCategory">
+      <view class="lc-l">
+        <text class="lc-t">前往「类目与标签配置」</text>
+        <text class="lc-d">维护器物场景、器形工艺与标签库</text>
+      </view>
+      <text class="lc-arrow">›</text>
+    </view>
+  </block>
+
+  <!-- ==================== 运营开关 ==================== -->
+  <block wx:else>
+    <view wx:for="{{opsGroups}}" wx:for-item="og" wx:key="title" class="group">
+      <text class="group-t">{{og.title}}</text>
+
+      <view wx:for="{{og.items}}" wx:for-item="it" wx:key="key" class="cell">
+        <view class="cell-l">
+          <text class="cell-n">{{it.name}}</text>
+          <text class="cell-d">{{it.desc}}</text>
+        </view>
+        <view class="sw {{it.val ? 'on' : ''}}" data-k="{{it.key}}" bindtap="toggle">
+          <view class="sw-dot"></view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{s.maintenance}}" class="warn">
+      <text class="warn-t">⚠️ 维护模式已开启</text>
+      <text class="warn-d">前台顾客端将显示系统维护提示，请确认已提前公告。</text>
+    </view>
+  </block>
+
+  <!-- 底部 -->
+  <view class="foot">
+    <view class="foot-btn" bindtap="reset"><text class="foot-t">恢复默认设置</text></view>
+    <text class="foot-hint" bindtap="goPersonal">不了解与个人设置的区别？点此查看</text>
+  </view>
+
+  <view class="pad"></view>
+</view>
+
+<!-- ============ 数字输入面板 ============ -->
+<view wx:if="{{numPanel}}" class="mask" bindtap="closeNum">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-hd">
+      <text class="sheet-t">{{numTitle}}</text>
+      <text class="sheet-x" bindtap="closeNum">✕</text>
+    </view>
+    <view class="sheet-body">
+      <view class="num-row">
+        <input
+          class="num-inp"
+          type="digit"
+          value="{{numValue}}"
+          bindinput="onNumInput"
+          focus="{{true}}"
+        />
+        <text class="num-unit">{{numUnit}}</text>
+      </view>
+      <text wx:if="{{numRange}}" class="num-range">{{numRange}}</text>
+      <text wx:if="{{numHint}}" class="num-hint">{{numHint}}</text>
+      <view wx:if="{{numError}}" class="err">{{numError}}</view>
+    </view>
+    <view class="sheet-acts">
+      <view class="act ghost" bindtap="closeNum">取消</view>
+      <view class="act main" bindtap="saveNum">保存</view>
+    </view>
+  </view>
+</view>

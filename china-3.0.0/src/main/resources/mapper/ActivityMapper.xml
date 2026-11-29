@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.content.mapper.ActivityMapper">
+
+    <sql id="cols">
+        a.id,
+        a.activity_no,
+        a.title,
+        a.activity_type,
+        a.description,
+        a.banner_key,
+        a.starts_at,
+        a.ends_at,
+        a.status,
+        a.slots,
+        a.min_discount,
+        a.created_by,
+        a.created_at
+    </sql>
+
+    <sql id="where">
+        <where>
+            <if test="q.status != null and q.status != ''">
+                AND a.status = #{q.status}
+            </if>
+            <if test="q.keyword != null and q.keyword != ''">
+                AND (a.title LIKE CONCAT('%', #{q.keyword}, '%')
+                     OR a.activity_no LIKE CONCAT('%', #{q.keyword}, '%'))
+            </if>
+        </where>
+    </sql>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*)
+        FROM operation_activity a
+        <include refid="where"/>
+    </select>
+
+    <select id="selectPage"
+            resultType="com.zhichi.zhichibackend.module.content.mapper.ActivityMapper$ActivityRow">
+        SELECT <include refid="cols"/>
+        FROM operation_activity a
+        <include refid="where"/>
+        ORDER BY a.created_at DESC, a.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="selectById"
+            resultType="com.zhichi.zhichibackend.module.content.mapper.ActivityMapper$ActivityRow">
+        SELECT <include refid="cols"/>
+        FROM operation_activity a
+        WHERE a.id = #{id}
+    </select>
+
+    <select id="countByStatus"
+            resultType="com.zhichi.zhichibackend.module.content.mapper.ActivityMapper$StatusCount">
+        SELECT status, COUNT(*) AS cnt
+        FROM operation_activity
+        GROUP BY status
+    </select>
+
+    <!-- status 恒为 draft（新建即筹备中），不接受请求体传值 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO operation_activity
+            (activity_no, title, activity_type, description, banner_key,
+             starts_at, ends_at, status, slots, min_discount, created_by, created_at)
+        VALUES
+            (#{activityNo}, #{title}, #{activityType}, #{description}, #{bannerKey},
+             #{startsAt}, #{endsAt}, 'draft', #{slots}, #{minDiscount}, #{createdBy}, CURRENT_TIMESTAMP(3))
+    </insert>
+
+    <!-- 编辑：不动 status / activity_no / created_by（状态只走状态流转接口） -->
+    <update id="update">
+        UPDATE operation_activity
+        SET title         = #{title},
+            activity_type = #{activityType},
+            description   = #{description},
+            banner_key    = #{bannerKey},
+            starts_at     = #{startsAt},
+            ends_at       = #{endsAt},
+            slots         = #{slots},
+            min_discount  = #{minDiscount}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE operation_activity
+        SET status = #{status}
+        WHERE id = #{id}
+          AND status = #{expectedStatus}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM operation_activity
+        WHERE id = #{id}
+          AND status IN ('draft', 'ended')
+    </delete>
+
+    <select id="selectSequence" resultType="string">
+        SELECT CAST(UUID_SHORT() AS CHAR)
+    </select>
+
+    <!-- ============ 活动报名 ============ -->
+
+    <select id="selectApplications"
+            resultType="com.zhichi.zhichibackend.module.content.mapper.ActivityMapper$ApplicationRow">
+        SELECT ap.id,
+               ap.activity_id,
+               ap.shop_id,
+               ap.status,
+               ap.works_count,
+               ap.discount,
+               ap.review_note,
+               ap.applied_at,
+               ap.reviewed_at,
+               s.name    AS shop_name,
+               s.shop_no AS shop_no
+        FROM activity_application ap
+        JOIN shop s ON s.id = ap.shop_id
+        WHERE ap.activity_id = #{activityId}
+        ORDER BY ap.applied_at DESC, ap.id DESC
+    </select>
+
+    <select id="selectApplication"
+            resultType="com.zhichi.zhichibackend.module.content.mapper.ActivityMapper$ApplicationRow">
+        SELECT ap.id,
+               ap.activity_id,
+               ap.shop_id,
+               ap.status,
+               ap.works_count,
+               ap.discount,
+               ap.review_note,
+               ap.applied_at,
+               ap.reviewed_at,
+               s.name    AS shop_name,
+               s.shop_no AS shop_no
+        FROM activity_application ap
+        JOIN shop s ON s.id = ap.shop_id
+        WHERE ap.activity_id = #{activityId}
+          AND ap.id = #{id}
+    </select>
+
+    <select id="countApplications" resultType="int">
+        SELECT COUNT(*)
+        FROM activity_application
+        WHERE activity_id = #{activityId}
+    </select>
+
+    <select id="countApprovedApplications" resultType="int">
+        SELECT COUNT(*)
+        FROM activity_application
+        WHERE activity_id = #{activityId}
+          AND status = 'approved'
+    </select>
+
+    <select id="countPendingApplications" resultType="int">
+        SELECT COUNT(*)
+        FROM activity_application
+        WHERE status = 'pending'
+    </select>
+
+    <!-- 报名落库：status 恒为 pending；uk_activity_shop 兜重复报名 -->
+    <insert id="insertApplication" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO activity_application
+            (activity_id, shop_id, status, works_count, discount, review_note, applied_at)
+        VALUES
+            (#{activityId}, #{shopId}, 'pending', #{worksCount}, #{discount}, '', CURRENT_TIMESTAMP(3))
+    </insert>
+
+    <update id="reviewApplication">
+        UPDATE activity_application
+        SET status      = #{status},
+            review_note = #{reviewNote},
+            reviewed_at = #{reviewedAt}
+        WHERE activity_id = #{activityId}
+          AND id = #{id}
+          AND status = 'pending'
+    </update>
+
+    <update id="batchReview">
+        UPDATE activity_application
+        SET status      = #{status},
+            review_note = #{reviewNote},
+            reviewed_at = #{reviewedAt}
+        WHERE activity_id = #{activityId}
+          AND status = 'pending'
+          AND id IN
+          <foreach collection="ids" item="it" open="(" separator="," close=")">
+              #{it}
+          </foreach>
+    </update>
+
+    <!-- ============ 活动效果 ============ -->
+
+    <select id="selectResult"
+            resultType="com.zhichi.zhichibackend.module.content.mapper.ActivityMapper$ResultRow">
+        SELECT activity_id, gmv, order_count, buyer_count, note, collected_at
+        FROM activity_result
+        WHERE activity_id = #{activityId}
+    </select>
+
+    <insert id="upsertResult">
+        INSERT INTO activity_result
+            (activity_id, gmv, order_count, buyer_count, note, collected_at)
+        VALUES
+            (#{activityId}, #{gmv}, #{orderCount}, #{buyerCount}, #{note}, CURRENT_TIMESTAMP(3))
+        ON DUPLICATE KEY UPDATE
+            gmv         = VALUES(gmv),
+            order_count = VALUES(order_count),
+            buyer_count = VALUES(buyer_count),
+            note        = VALUES(note),
+            collected_at = CURRENT_TIMESTAMP(3)
+    </insert>
+
+</mapper>

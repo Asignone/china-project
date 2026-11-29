@@ -1,0 +1,377 @@
+<!-- pages/admin-operations/admin-operations.wxml — 管理员 · 运营日历与活动 -->
+<view class="page">
+
+  <view class="hd">
+    <text class="hd-t">运营日历与活动</text>
+    <text class="hd-d">大促会场 · 主题排期 · 商家报名审核 · 效果回收</text>
+  </view>
+
+  <!-- KPI -->
+  <view class="card">
+    <view class="kpi-hd">
+      <text class="kpi-t">运营总览</text>
+      <text class="kpi-more" bindtap="openCreate">+ 新建活动</text>
+    </view>
+    <view class="kpi-row">
+      <view class="kpi-i"><text class="k-n">{{stats.total}}</text><text class="k-l">活动总数</text></view>
+      <view class="kpi-i"><text class="k-n">{{stats.enroll}}</text><text class="k-l">报名中</text></view>
+      <view class="kpi-i"><text class="k-n">{{stats.draft}}</text><text class="k-l">筹备中</text></view>
+      <view class="kpi-i"><text class="k-n">{{stats.online}}</text><text class="k-l">进行中</text></view>
+    </view>
+    <view class="kpi-foot">
+      <text class="kf-l">待审报名</text>
+      <text class="kf-v">{{stats.pendingJoins}} 条</text>
+      <text class="kf-l">已结束</text>
+      <text class="kf-v">{{stats.ended}} 场</text>
+    </view>
+  </view>
+
+  <!-- Tab -->
+  <scroll-view class="tabs" scroll-x="true" enable-flex="true">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="key"
+      class="tab {{tab === item.key ? 'on' : ''}}"
+      data-k="{{item.key}}"
+      bindtap="switchTab"
+    >
+      <text class="t-l">{{item.label}}</text>
+      <text wx:if="{{item.key !== 'calendar'}}" class="t-c">{{_tabCounts[item.key]}}</text>
+    </view>
+  </scroll-view>
+
+  <!-- ==================== 运营日历 ==================== -->
+  <block wx:if="{{tab === 'calendar'}}">
+    <view class="cal card">
+      <view class="cal-hd">
+        <text class="cal-nav" bindtap="prevMonth">‹</text>
+        <text class="cal-t">{{cal.label}}</text>
+        <text class="cal-nav" bindtap="nextMonth">›</text>
+      </view>
+
+      <view class="cal-week">
+        <text wx:for="{{cal._weekdays}}" wx:key="*this" class="cal-wd">{{item}}</text>
+      </view>
+
+      <view class="cal-grid">
+        <view
+          wx:for="{{cal.cells}}"
+          wx:key="key"
+          class="cal-cell {{item._empty ? 'empty' : ''}} {{item._today ? 'today' : ''}} {{item._hasMark ? 'marked' : ''}}"
+          data-date="{{item.date}}"
+          bindtap="tapDay"
+        >
+          <text wx:if="{{!item._empty}}" class="cal-d">{{item.day}}</text>
+          <view wx:if="{{item._hasMark}}" class="cal-dots">
+            <view wx:for="{{item.marks}}" wx:for-item="m" wx:key="id" class="cal-dot {{m.cls}}"></view>
+          </view>
+        </view>
+      </view>
+
+      <view class="cal-legend">
+        <view class="lg"><view class="lg-d enroll"></view><text class="lg-t">报名中</text></view>
+        <view class="lg"><view class="lg-d draft"></view><text class="lg-t">筹备中</text></view>
+        <view class="lg"><view class="lg-d online"></view><text class="lg-t">进行中</text></view>
+        <view class="lg"><view class="lg-d ended"></view><text class="lg-t">已结束</text></view>
+      </view>
+    </view>
+
+    <!-- 日历下方：即将开始的活动 -->
+    <view class="bar">
+      <text class="bar-t">当前排期</text>
+      <text class="bar-hint">点击日期查看活动</text>
+    </view>
+
+    <view wx:if="{{allList.length === 0}}" class="empty">
+      <text class="empty-t">暂无运营活动</text>
+      <text class="empty-d">点击右上角「新建活动」开始排期</text>
+    </view>
+
+    <view wx:for="{{allList}}" wx:key="id" class="a-card" data-id="{{item.id}}" bindtap="openDetail">
+      <view class="a-top">
+        <view class="a-badges">
+          <text class="st {{item._statusCls}}">{{item._statusText}}</text>
+          <text class="a-type">{{item._typeText}}</text>
+        </view>
+        <text class="a-phase">{{item._phaseText}}</text>
+      </view>
+      <text class="a-title">{{item.title}}</text>
+      <view class="a-range">
+        <text class="a-range-t">🗓 {{item._rangeText}}</text>
+        <text class="a-span">{{item._spanText}}</text>
+      </view>
+      <view class="a-metrics">
+        <text class="a-metric">报名 {{item._joinCount}} 家</text>
+        <text class="a-metric">通过 {{item._approvedCount}} 家</text>
+        <text wx:if="{{item._pendingCount}}" class="a-metric warn">待审 {{item._pendingCount}}</text>
+      </view>
+      <view wx:if="{{item._result}}" class="a-result">
+        <text class="ar-t">效果回收</text>
+        <text class="ar-v">GMV {{item._result._gmvText}} · {{item._result.orders}} 单</text>
+      </view>
+    </view>
+  </block>
+
+  <!-- ==================== 活动列表（按状态筛选） ==================== -->
+  <block wx:else>
+    <view wx:if="{{list.length === 0}}" class="empty">
+      <text class="empty-t">该状态下暂无活动</text>
+      <text class="empty-d">换个筛选条件看看，或新建一场活动</text>
+    </view>
+
+    <view wx:for="{{list}}" wx:key="id" class="a-card" data-id="{{item.id}}" bindtap="openDetail">
+      <view class="a-top">
+        <view class="a-badges">
+          <text class="st {{item._statusCls}}">{{item._statusText}}</text>
+          <text class="a-type">{{item._typeText}}</text>
+        </view>
+        <text class="a-phase">{{item._phaseText}}</text>
+      </view>
+      <text class="a-title">{{item.title}}</text>
+      <text class="a-desc">{{item.desc}}</text>
+      <view class="a-range">
+        <text class="a-range-t">🗓 {{item._rangeText}}</text>
+        <text class="a-span">{{item._spanText}}</text>
+      </view>
+      <view class="a-metrics">
+        <text class="a-metric">席位 {{item._slotsText}}</text>
+        <text class="a-metric">最低 {{item.minDiscount ? item.minDiscount + ' 折' : '不限'}}</text>
+        <text wx:if="{{item._pendingCount}}" class="a-metric warn">待审 {{item._pendingCount}}</text>
+      </view>
+    </view>
+  </block>
+
+  <view class="pad"></view>
+</view>
+
+<!-- ============ 活动详情 ============ -->
+<view wx:if="{{detailOpen}}" class="mask" bindtap="closeDetail">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-hd">
+      <view>
+        <text class="sheet-t">{{detail.title}}</text>
+        <text class="sheet-sub">{{detail._typeText}} · {{detail.no}}</text>
+      </view>
+      <text class="sheet-x" bindtap="closeDetail">✕</text>
+    </view>
+
+    <scroll-view class="sheet-body" scroll-y="true">
+      <!-- 状态 + 流转 -->
+      <view class="sec">
+        <view class="sec-hd">
+          <text class="st big {{detail._statusCls}}">{{detail._statusText}}</text>
+          <text class="sec-age">{{detail._phaseText}}</text>
+        </view>
+        <view class="flow">
+          <view wx:for="{{detail._flow ? [detail._flow] : []}}" wx:key="key" class="flow-cur">
+            <text class="flow-t">当前阶段：{{item.name}}</text>
+            <text class="flow-n">下一步 → {{item.nextText}}</text>
+          </view>
+          <text wx:if="{{!detail._flow}}" class="flow-end">活动已结束，可查看效果回收数据</text>
+        </view>
+      </view>
+
+      <!-- 基本信息 -->
+      <view class="sec">
+        <text class="sec-t">活动信息</text>
+        <view class="kv"><text class="k">活动名称</text><text class="v">{{detail.title}}</text></view>
+        <view class="kv"><text class="k">活动类型</text><text class="v">{{detail._typeText}}</text></view>
+        <view class="kv"><text class="k">活动周期</text><text class="v">{{detail._rangeText}}（{{detail._spanText}}）</text></view>
+        <view class="kv"><text class="k">报名席位</text><text class="v">{{detail._slotsText}}</text></view>
+        <view class="kv"><text class="k">最低折扣</text><text class="v">{{detail.minDiscount ? detail.minDiscount + ' 折' : '不限'}}</text></view>
+        <view class="kv"><text class="k">活动说明</text><text class="v">{{detail.desc || '—'}}</text></view>
+      </view>
+
+      <!-- 报名商家 -->
+      <view class="sec">
+        <view class="sec-hd">
+          <text class="sec-t mb0">报名商家（{{detail._joinCount}}）</text>
+          <text wx:if="{{detail.status === 'enroll'}}" class="sec-act" bindtap="openJoinAdd">+ 代报名</text>
+        </view>
+        <view wx:if="{{detail._joinCount === 0}}" class="ev-none">暂无商家报名</view>
+        <view wx:else class="join-list">
+          <view wx:for="{{detail._joinList}}" wx:key="id" class="join-i">
+            <view class="join-l">
+              <text class="join-n">{{item.shopName}}</text>
+              <text class="join-d">{{item.worksCount}} 件作品 · {{item._discountText}}</text>
+            </view>
+            <text class="st sm {{item._statusCls}}">{{item._statusText}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 效果回收 -->
+      <view wx:if="{{detail._result}}" class="sec result-sec">
+        <text class="sec-t">活动效果</text>
+        <view class="res-grid">
+          <view class="res-i"><text class="res-n">{{detail._result._gmvText}}</text><text class="res-l">成交 GMV</text></view>
+          <view class="res-i"><text class="res-n">{{detail._result.orders}}</text><text class="res-l">订单数</text></view>
+          <view class="res-i"><text class="res-n">{{detail._result.buyers}}</text><text class="res-l">买家数</text></view>
+        </view>
+        <view wx:if="{{detail._result.note}}" class="res-note">复盘：{{detail._result.note}}</view>
+      </view>
+    </scroll-view>
+
+    <!-- 操作区 -->
+    <view class="sheet-acts wrap">
+      <view wx:if="{{detail._flow}}" class="act main" bindtap="advanceStatus">{{detail._flow.nextText}}</view>
+      <view wx:if="{{detail._canReview}}" class="act mid" bindtap="openJoinPanel">审核报名</view>
+      <view wx:if="{{detail.status === 'online'}}" class="act mid" bindtap="openResult">回收效果</view>
+      <view wx:if="{{detail._canDelete}}" class="act bad" bindtap="delActivity">删除</view>
+      <view class="act ghost" bindtap="openEdit">编辑</view>
+      <view class="act ghost" bindtap="copyId">复制编号</view>
+    </view>
+  </view>
+</view>
+
+<!-- ============ 报名审核面板 ============ -->
+<view wx:if="{{joinPanel}}" class="mask" bindtap="closeJoinPanel">
+  <view class="sheet tall" catchtap="noop">
+    <view class="sheet-hd">
+      <text class="sheet-t">报名审核</text>
+      <text class="sheet-x" bindtap="closeJoinPanel">✕</text>
+    </view>
+
+    <scroll-view class="sheet-body" scroll-y="true">
+      <view class="batch-hd">
+        <text class="batch-t">已选 {{joinChecked.length}} 家</text>
+        <text class="batch-all" bindtap="checkAllPending">全选待审</text>
+      </view>
+
+      <view wx:for="{{joinList}}" wx:key="id" class="jb-i">
+        <view
+          class="jb-check {{item._pending ? '' : 'dis'}} {{joinChecked.indexOf(item.id) >= 0 ? 'on' : ''}}"
+          data-id="{{item.id}}"
+          bindtap="toggleJoinCheck"
+        >
+          <text wx:if="{{joinChecked.indexOf(item.id) >= 0}}">✓</text>
+        </view>
+        <view class="jb-l">
+          <text class="jb-n">{{item.shopName}}</text>
+          <text class="jb-d">{{item.worksCount}} 件作品 · {{item._discountText}}</text>
+          <text wx:if="{{item.note}}" class="jb-note">{{item.note}}</text>
+        </view>
+        <view class="jb-r">
+          <text class="st sm {{item._statusCls}}">{{item._statusText}}</text>
+          <view wx:if="{{item._pending}}" class="jb-acts">
+            <text class="jb-btn ok" data-id="{{item.id}}" data-pass="true" bindtap="reviewOne">通过</text>
+            <text class="jb-btn bad" data-id="{{item.id}}" data-pass="false" bindtap="reviewOne">驳回</text>
+          </view>
+        </view>
+      </view>
+
+      <text class="lbl mt">审核说明（选填）</text>
+      <input class="inp" placeholder="将同步至商家报名记录" value="{{joinNote}}" bindinput="onJoinNote" maxlength="60" />
+    </scroll-view>
+
+    <view class="sheet-acts">
+      <view class="act bad" data-pass="false" bindtap="batchReview">批量驳回</view>
+      <view class="act main" data-pass="true" bindtap="batchReview">批量通过</view>
+    </view>
+  </view>
+</view>
+
+<!-- ============ 效果回收面板 ============ -->
+<view wx:if="{{resultPanel}}" class="mask" bindtap="closeResult">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-hd">
+      <text class="sheet-t">回收活动效果</text>
+      <text class="sheet-x" bindtap="closeResult">✕</text>
+    </view>
+
+    <scroll-view class="sheet-body" scroll-y="true">
+      <text class="lbl">成交 GMV（元）</text>
+      <input class="inp" type="digit" placeholder="活动期间成交总额" value="{{resultForm.gmv}}" bindinput="onResultGmv" />
+
+      <text class="lbl mt">订单数（单）</text>
+      <input class="inp" type="digit" placeholder="活动期间订单总量" value="{{resultForm.orders}}" bindinput="onResultOrders" />
+
+      <text class="lbl mt">买家数（人）</text>
+      <input class="inp" type="digit" placeholder="活动期间下单买家数" value="{{resultForm.buyers}}" bindinput="onResultBuyers" />
+
+      <text class="lbl mt">效果复盘（选填）</text>
+      <textarea class="ta" placeholder="记录本次活动的经验与问题，供后续排期参考" value="{{resultForm.note}}" bindinput="onResultNote" maxlength="120" />
+
+      <view wx:if="{{resultError}}" class="err">{{resultError}}</view>
+    </scroll-view>
+
+    <view class="sheet-acts">
+      <view class="act ghost" bindtap="closeResult">取消</view>
+      <view class="act main" bindtap="saveResult">确认回收并结束</view>
+    </view>
+  </view>
+</view>
+
+<!-- ============ 新建 / 编辑活动 ============ -->
+<view wx:if="{{editor}}" class="mask" bindtap="closeEditor">
+  <view class="sheet tall" catchtap="noop">
+    <view class="sheet-hd">
+      <text class="sheet-t">{{editTitle}}</text>
+      <text class="sheet-x" bindtap="closeEditor">✕</text>
+    </view>
+
+    <scroll-view class="sheet-body" scroll-y="true">
+      <text class="lbl">活动名称</text>
+      <input class="inp" placeholder="如：秋日茶器季" value="{{form.title}}" bindinput="onFormTitle" maxlength="24" />
+
+      <text class="lbl mt">活动类型</text>
+      <view class="chips">
+        <view
+          wx:for="{{typeOpts}}"
+          wx:key="key"
+          class="chip pick {{form.type === item.key ? 'on' : ''}}"
+          data-k="{{item.key}}"
+          bindtap="pickType"
+        ><text class="chip-n">{{item.name}}</text></view>
+      </view>
+
+      <text class="lbl mt">开始日期</text>
+      <picker mode="date" value="{{form.startAt}}" bindchange="onStartDate">
+        <view class="pick-inp"><text class="pick-v">{{form.startAt || '请选择开始日期'}}</text><text class="pick-a">›</text></view>
+      </picker>
+
+      <text class="lbl mt">结束日期</text>
+      <picker mode="date" value="{{form.endAt}}" bindchange="onEndDate">
+        <view class="pick-inp"><text class="pick-v {{form.endAt ? '' : 'ph'}}">{{form.endAt || '请选择结束日期'}}</text><text class="pick-a">›</text></view>
+      </picker>
+
+      <view class="two">
+        <view class="two-i">
+          <text class="lbl mt">报名席位</text>
+          <input class="inp" type="number" placeholder="40" value="{{form.slots}}" bindinput="onFormSlots" />
+        </view>
+        <view class="two-i">
+          <text class="lbl mt">最低折扣</text>
+          <input class="inp" type="digit" placeholder="如 8.5" value="{{form.minDiscount}}" bindinput="onFormDiscount" />
+        </view>
+      </view>
+
+      <text class="lbl mt">活动说明</text>
+      <textarea class="ta" placeholder="活动玩法、会场配置与商家权益说明" value="{{form.desc}}" bindinput="onFormDesc" maxlength="120" />
+
+      <view wx:if="{{editError}}" class="err">{{editError}}</view>
+    </scroll-view>
+
+    <view class="sheet-acts">
+      <view class="act ghost" bindtap="closeEditor">取消</view>
+      <view class="act main" bindtap="submitEditor">保存</view>
+    </view>
+  </view>
+</view>
+
+<!-- ============ 通用确认面板 ============ -->
+<view wx:if="{{confirmPanel}}" class="mask" bindtap="closeConfirm">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-hd">
+      <text class="sheet-t">{{confirmTitle}}</text>
+      <text class="sheet-x" bindtap="closeConfirm">✕</text>
+    </view>
+    <view class="sheet-body">
+      <text class="confirm-t">{{confirmText}}</text>
+    </view>
+    <view class="sheet-acts">
+      <view class="act ghost" bindtap="closeConfirm">取消</view>
+      <view class="act bad" bindtap="doConfirm">确认</view>
+    </view>
+  </view>
+</view>

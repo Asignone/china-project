@@ -1,0 +1,39 @@
+/* pages/logistics/logistics.wxss */
+.page { padding: 20rpx 24rpx 60rpx; }
+.card { margin-bottom: 20rpx; }
+.ph { font-size: 30rpx; font-weight: 700; color: #3B322B; margin-bottom: 18rpx; padding-left: 16rpx; border-left: 6rpx solid #B06550; }
+
+.head { display: flex; align-items: center; }
+.hd-l { flex: 1; }
+.hd-carrier { font-size: 32rpx; font-weight: 700; color: #3B322B; }
+.hd-no { margin-top: 10rpx; font-size: 24rpx; color: #8B7E70; }
+.cp { margin-left: 12rpx; color: #B06550; font-size: 22rpx; }
+.hd-call {
+  width: 84rpx; height: 84rpx; border-radius: 50%; background: #F7E7DC;
+  display: flex; align-items: center; justify-content: center; font-size: 36rpx;
+}
+
+.timeline { padding: 6rpx 0; }
+.tl-item { display: flex; }
+.tl-node { width: 46rpx; display: flex; flex-direction: column; align-items: center; }
+.tl-dot { width: 18rpx; height: 18rpx; border-radius: 50%; background: #DED0BE; margin-top: 8rpx; }
+.tl-item.latest .tl-dot { width: 26rpx; height: 26rpx; background: #B06550; box-shadow: 0 0 0 8rpx rgba(176,101,80,.14); margin-top: 4rpx; }
+.tl-line { flex: 1; width: 2rpx; background: #EADDCB; margin: 6rpx 0; }
+.tl-body { flex: 1; padding: 0 0 34rpx 16rpx; }
+.tl-text { font-size: 27rpx; color: #6B5E52; line-height: 1.5; }
+.tl-item.latest .tl-text { color: #3B322B; font-weight: 600; }
+.tl-time { margin-top: 8rpx; font-size: 22rpx; color: #BDB0A2; }
+.signed { margin-top: 8rpx; font-size: 24rpx; color: #6E8B5E; background: #EDF3E6; border-radius: 12rpx; padding: 16rpx 20rpx; }
+
+.addr { font-size: 27rpx; color: #3B322B; line-height: 1.6; }
+.addr-tip { margin-top: 12rpx; font-size: 22rpx; color: #A99B8C; }
+
+.op { display: flex; align-items: center; }
+.op + .op { margin-top: 16rpx; padding-top: 16rpx; border-top: 1rpx solid #F5EDE2; }
+.op-thumb { width: 108rpx; height: 108rpx; border-radius: 12rpx; overflow: hidden; margin-right: 18rpx; }
+.op-img { width: 100%; height: 100%; }
+.op-title { font-size: 28rpx; color: #3B322B; font-weight: 600; }
+.op-meta { margin-top: 8rpx; font-size: 23rpx; color: #A99B8C; }
+
+.foot-acts { display: flex; margin-top: 30rpx; }
+.f-btn { flex: 1; margin: 0 10rpx; height: 84rpx; line-height: 80rpx; font-size: 28rpx; }

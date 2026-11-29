@@ -1,0 +1,70 @@
+<!-- pages/review/review.wxml -->
+<view class="page">
+
+  <!-- 作品摘要 -->
+  <view class="panel card">
+    <view class="prod" wx:for="{{products}}" wx:key="id">
+      <view class="p-thumb" style="background:linear-gradient(150deg,{{item.hue[0]}},{{item.hue[1]}})">
+        <image class="p-img" src="{{item.cover}}" mode="aspectFill" />
+      </view>
+      <view class="p-info">
+        <view class="p-title">{{item.title}}</view>
+        <view class="p-meta">{{item.artisan}} · ¥{{item.price}} ×{{item.count}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 评分 -->
+  <view class="panel card star-card">
+    <view class="ph">为这件作品打分</view>
+    <view class="stars">
+      <text class="star {{stars >= item ? 'on' : ''}}" wx:for="{{[1,2,3,4,5]}}" wx:key="*this"
+            data-s="{{item}}" bindtap="setStars">★</text>
+    </view>
+    <view class="star-text">{{starText}}</view>
+  </view>
+
+  <!-- 标签 -->
+  <view class="panel card">
+    <view class="ph">印象标签（可多选）</view>
+    <view class="tags">
+      <view class="tag {{activeTags.indexOf(item) > -1 ? 'on' : ''}}" wx:for="{{presetTags}}" wx:key="*this"
+            data-t="{{item}}" bindtap="toggleTag">{{item}}</view>
+    </view>
+  </view>
+
+  <!-- 文字 + 图片 -->
+  <view class="panel card">
+    <view class="ph">{{appendMode ? '追加评价' : '使用感受'}}</view>
+    <textarea class="ta" placeholder="说说釉色、器型、手感、包装……你的评价会帮到其他茶友"
+              value="{{text}}" bindinput="onText" maxlength="500" auto-height />
+    <view class="ta-count">{{text.length}}/500</view>
+
+    <view class="imgs">
+      <view class="img-box" wx:for="{{imgs}}" wx:key="*this">
+        <image class="img" src="{{item}}" mode="aspectFill" data-src="{{item}}" bindtap="previewImg" />
+        <view class="img-del" data-i="{{index}}" catchtap="removeImg">×</view>
+      </view>
+      <view class="img-add" wx:if="{{imgs.length < 9}}" bindtap="chooseImgs">
+        <text class="ia-plus">＋</text>
+        <text class="ia-t">晒图</text>
+      </view>
+    </view>
+    <view class="img-tip">最多 9 张 · 建议晒出实物细节与包装</view>
+  </view>
+
+  <!-- 匿名 -->
+  <view class="panel card row-card">
+    <view class="rc-l">
+      <text class="rc-t">匿名评价</text>
+      <text class="rc-s">开启后不展示你的头像与昵称</text>
+    </view>
+    <switch checked="{{anon}}" color="#B06550" bindchange="toggleAnon" />
+  </view>
+
+  <view class="submit-bar">
+    <button class="btn-primary sub-btn" bindtap="submit" disabled="{{submitting}}">
+      {{submitting ? '发布中…' : '发布评价'}}
+    </button>
+  </view>
+</view>

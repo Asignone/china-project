@@ -1,0 +1,85 @@
+/* pages/favorites/favorites.wxss */
+.page { padding: 20rpx 24rpx 140rpx; min-height: 100vh; box-sizing: border-box; }
+
+.head { padding: 4rpx 4rpx 6rpx; }
+.head-title { font-size: 38rpx; font-weight: 800; color: #3B322B; }
+.head-sub { font-size: 23rpx; color: #A99B8C; padding: 2rpx 6rpx 14rpx; }
+.mode { font-size: 26rpx; color: #B06550; padding: 8rpx 6rpx; }
+
+/* ============ 收藏分类切换 ============ */
+.tabs { display: flex; margin: 14rpx 0 6rpx; }
+.tab {
+  display: flex; align-items: center; padding: 12rpx 28rpx; margin-right: 16rpx;
+  font-size: 26rpx; color: #8A6A52; background: #FFFCF7; border-radius: 999rpx;
+  box-shadow: inset 0 0 0 1rpx #EADDCB;
+}
+.tab.on { background: linear-gradient(135deg, #C87B5A, #B06550); color: #FFFCF7; box-shadow: none; font-weight: 600; }
+.tab-n { margin-left: 10rpx; font-size: 20rpx; opacity: .85; }
+
+.empty { display: flex; flex-direction: column; align-items: center; padding-top: 150rpx; }
+.empty-circle { width: 180rpx; height: 180rpx; border-radius: 50%; background: #FFFCF7; display: flex; align-items: center; justify-content: center; font-size: 90rpx; box-shadow: 0 8rpx 26rpx rgba(140,74,56,.08); }
+.empty-t { margin-top: 32rpx; font-size: 30rpx; color: #6B5E52; font-weight: 600; }
+.empty-s { margin-top: 10rpx; font-size: 24rpx; color: #A99B8C; }
+.empty-btns { display: flex; margin-top: 40rpx; }
+.e-btn { width: 220rpx; height: 76rpx; line-height: 72rpx; font-size: 26rpx; margin: 0 12rpx; }
+
+.grid { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.cell { width: 48.4%; margin-bottom: 22rpx; }
+.fav-wrap { position: relative; }
+
+/* 普通模式：右上角取消收藏心形 */
+.heart-rm {
+  position: absolute; top: 16rpx; right: 16rpx; width: 56rpx; height: 56rpx;
+  background: rgba(255,252,247,.92); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: #B06550; font-size: 34rpx;
+  box-shadow: 0 2rpx 10rpx rgba(140,74,56,.2);
+}
+.heart-rm:active { background: #F6E6DC; }
+
+/* 管理模式：勾选角 */
+.select-tag { position: absolute; top: 12rpx; left: 12rpx; z-index: 3; padding: 8rpx; background: rgba(255,252,247,.85); border-radius: 50%; }
+.ck {
+  width: 44rpx; height: 44rpx; border-radius: 50%; border: 2rpx solid #DED0BE;
+  background: #FFFCF7; display: flex; align-items: center; justify-content: center;
+  color: transparent; font-size: 26rpx; box-sizing: border-box;
+}
+.ck.on { background: #B06550; border-color: #B06550; color: #FFFCF7; }
+.select-tag .ck.on { box-shadow: 0 2rpx 8rpx rgba(176,101,80,.4); }
+
+/* ============ 收藏的店铺 ============ */
+.shop-list { padding-top: 6rpx; }
+.shop-item { position: relative; display: flex; align-items: center; padding: 24rpx; margin-bottom: 20rpx; }
+.si-av {
+  width: 108rpx; height: 108rpx; border-radius: 24rpx; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  color: #FFFCF7; font-size: 44rpx; font-family: 'STKaiti','KaiTi',serif;
+}
+.si-info { flex: 1; margin-left: 20rpx; min-width: 0; }
+.si-name { font-size: 30rpx; font-weight: 700; color: #3B322B; display: flex; align-items: center; gap: 12rpx; }
+.si-sub { font-size: 22rpx; color: #9A8B7C; margin-top: 6rpx; }
+.si-intro {
+  font-size: 22rpx; color: #8B7E70; margin-top: 8rpx; line-height: 1.5;
+  overflow: hidden; text-overflow: ellipsis; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.si-rm {
+  position: absolute; top: 20rpx; right: 20rpx; width: 52rpx; height: 52rpx;
+  border-radius: 50%; background: #FDECEC; color: #E05252; font-size: 30rpx;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* 管理底部条 */
+.manage-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 9;
+  background: #FFFCF7; display: flex; gap: 20rpx; padding: 18rpx 24rpx calc(18rpx + env(safe-area-inset-bottom));
+  box-shadow: 0 -4rpx 20rpx rgba(140,74,56,.08);
+}
+.m-btn { flex: 1; height: 84rpx; line-height: 80rpx; font-size: 28rpx; }
+
+/* ---------- 新增：相似作品 / 店铺推荐 ---------- */
+.rec { margin-top: 40rpx; }
+.rec-head { margin-bottom: 18rpx; }
+.rec-t { font-size: 32rpx; font-weight: 800; color: #3B322B; }
+.rec-s { font-size: 22rpx; color: #A99B8C; margin-left: 14rpx; }
+.si-go { font-size: 24rpx; color: #B06550; flex: none; }

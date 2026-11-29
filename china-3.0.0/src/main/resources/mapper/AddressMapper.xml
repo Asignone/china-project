@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  收货地址。归属判定一律落在 SQL 的 user_id 条件上（双重保障：Service 先查一次，
+  更新/删除语句再带一次），即使调用链上层判断被绕过也改不到别人的地址。
+  软删除行（deleted_at IS NOT NULL）对所有语句不可见，与"删除"语义一致。
+-->
+<mapper namespace="com.zhichi.zhichibackend.module.address.mapper.AddressMapper">
+
+    <sql id="columns">
+        a.id,
+        a.user_id,
+        a.receiver_name,
+        a.phone_encrypted,
+        a.province,
+        a.city,
+        a.district,
+        a.detail,
+        a.is_default,
+        a.created_at,
+        a.updated_at
+    </sql>
+
+    <select id="selectByUser" resultType="com.zhichi.zhichibackend.module.address.mapper.AddressMapper$AddressRow">
+        SELECT <include refid="columns"/>
+        FROM user_address a
+        WHERE a.user_id = #{userId}
+          AND a.deleted_at IS NULL
+        ORDER BY a.is_default DESC, a.created_at DESC, a.id DESC
+    </select>
+
+    <select id="selectOwned" resultType="com.zhichi.zhichibackend.module.address.mapper.AddressMapper$AddressRow">
+        SELECT <include refid="columns"/>
+        FROM user_address a
+        WHERE a.id = #{id}
+          AND a.user_id = #{userId}
+          AND a.deleted_at IS NULL
+    </select>
+
+    <select id="countByUser" resultType="int">
+        SELECT COUNT(*)
+        FROM user_address a
+        WHERE a.user_id = #{userId}
+          AND a.deleted_at IS NULL
+    </select>
+
+    <select id="selectEarliest" resultType="com.zhichi.zhichibackend.module.address.mapper.AddressMapper$AddressRow">
+        SELECT <include refid="columns"/>
+        FROM user_address a
+        WHERE a.user_id = #{userId}
+          AND a.deleted_at IS NULL
+        ORDER BY a.created_at ASC, a.id ASC
+        LIMIT 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO user_address
+            (user_id, receiver_name, phone_encrypted, province, city, district, detail, is_default)
+        VALUES
+            (#{userId}, #{receiverName}, #{phoneEncrypted,jdbcType=VARBINARY},
+             #{province}, #{city}, #{district}, #{detail}, #{isDefault})
+    </insert>
+
+    <!-- 更新必须带 user_id：SQL 层再判一次归属，避免"查一次、改一次"之间的时间窗被利用 -->
+    <update id="updateOwned">
+        UPDATE user_address
+        SET receiver_name   = #{row.receiverName},
+            phone_encrypted = #{row.phoneEncrypted,jdbcType=VARBINARY},
+            province        = #{row.province},
+            city            = #{row.city},
+            district        = #{row.district},
+            detail          = #{row.detail},
+            is_default      = #{row.isDefault}
+        WHERE id = #{row.id}
+          AND user_id = #{row.userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="clearDefault">
+        UPDATE user_address
+        SET is_default = 0
+        WHERE user_id = #{userId}
+          AND is_default = 1
+          AND deleted_at IS NULL
+        <if test="exceptId != null">
+            AND id &lt;&gt; #{exceptId}
+        </if>
+    </update>
+
+    <update id="markDefault">
+        UPDATE user_address
+        SET is_default = 1
+        WHERE id = #{id}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="softDelete">
+        UPDATE user_address
+        SET deleted_at = CURRENT_TIMESTAMP(3),
+            is_default = 0
+        WHERE id = #{id}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+</mapper>

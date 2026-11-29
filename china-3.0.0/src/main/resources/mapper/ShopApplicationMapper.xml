@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.shopapplication.mapper.ShopApplicationMapper">
+
+    <!--
+      串行化同一用户的并发提交。
+      锁 user_account 主键行（必然存在），不锁 shop_application（要防的正是"两条都不存在"）。
+    -->
+    <select id="lockUserRow" resultType="long">
+        SELECT id
+        FROM user_account
+        WHERE id = #{userId}
+        FOR UPDATE
+    </select>
+
+    <select id="countPending" resultType="int">
+        SELECT COUNT(*)
+        FROM shop_application
+        WHERE applicant_user_id = #{userId}
+          AND status = 'pending'
+    </select>
+
+    <!--
+      只插入服务端决定的字段：status 恒为 pending，submitted_at 取库时间。
+      请求体里的 status / apply_no / reviewer 等不会被写入（DTO 中不存在这些字段）。
+    -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO shop_application
+            (apply_no, applicant_user_id, entity_type, shop_name, contact_name,
+             contact_phone, license_no, intro, status, submitted_at)
+        VALUES
+            (#{applyNo}, #{applicantUserId}, #{entityType}, #{shopName}, #{contactName},
+             #{contactPhone}, #{licenseNo}, #{intro}, 'pending', CURRENT_TIMESTAMP(3))
+    </insert>
+
+    <select id="selectMine"
+            resultType="com.zhichi.zhichibackend.module.shopapplication.mapper.ShopApplicationMapper$ShopApplicationRow">
+        SELECT id,
+               apply_no,
+               applicant_user_id,
+               entity_type,
+               shop_name,
+               contact_name,
+               contact_phone,
+               license_no,
+               intro,
+               status,
+               submitted_at,
+               decided_at,
+               review_note
+        FROM shop_application
+        WHERE applicant_user_id = #{userId}
+        ORDER BY submitted_at DESC, id DESC
+    </select>
+
+    <!--
+      唯一序列来源。UUID_SHORT() 是 8 字节无符号整数，按实例单调递增且全局唯一；
+      转 CHAR 是为了避免 BIGINT UNSIGNED 超过 JS 安全整数范围时的精度问题。
+    -->
+    <select id="selectSequence" resultType="string">
+        SELECT CAST(UUID_SHORT() AS CHAR)
+    </select>
+
+    <!-- 按 apply_no 取一条（含密文手机号，供本人核对与撤回）。 -->
+    <select id="selectByApplyNo"
+            resultType="com.zhichi.zhichibackend.module.shopapplication.mapper.ShopApplicationMapper$ShopApplicationRow">
+        SELECT id,
+               apply_no,
+               applicant_user_id,
+               entity_type,
+               shop_name,
+               contact_name,
+               contact_phone,
+               license_no,
+               intro,
+               status,
+               submitted_at,
+               decided_at,
+               review_note
+        FROM shop_application
+        WHERE apply_no = #{applyNo}
+    </select>
+
+    <!-- T0-5 审批：锁申请行，串行化并发审批（D-06）。 -->
+    <select id="selectForUpdate"
+            resultType="com.zhichi.zhichibackend.module.shopapplication.mapper.ShopApplicationMapper$ShopApplicationRow">
+        SELECT id,
+               apply_no,
+               applicant_user_id,
+               entity_type,
+               shop_name,
+               contact_name,
+               contact_phone,
+               license_no,
+               intro,
+               status,
+               submitted_at,
+               decided_at,
+               review_note
+        FROM shop_application
+        WHERE apply_no = #{applyNo}
+        FOR UPDATE
+    </select>
+
+    <!-- T0-5 审批：带状态谓词，SQL 层保证不重复决策。 -->
+    <update id="markDecided">
+        UPDATE shop_application
+        SET status = #{status},
+            reviewer_user_id = #{reviewerUserId},
+            review_note = #{note},
+            decided_at = CURRENT_TIMESTAMP(3)
+        WHERE apply_no = #{applyNo}
+          AND status = 'pending'
+    </update>
+
+    <!--
+      撤回：仅当状态仍为 pending 时才置为 withdrawn（带状态谓词，防并发重复撤回/越权撤回）。
+      通过 applicant_user_id 再绑一次归属，SQL 层双重防越权。
+    -->
+    <update id="withdraw">
+        UPDATE shop_application
+        SET status = 'withdrawn'
+        WHERE apply_no = #{applyNo}
+          AND applicant_user_id = #{userId}
+          AND status = 'pending'
+    </update>
+
+    <!--
+      P3 审核台：队列总数。status / keyword 均可空（空即不过滤），条件全部参数化。
+      LIKE 用 CONCAT 拼接，不使用 ${} 字符串替换（防注入）。
+    -->
+    <select id="countForAudit" resultType="long">
+        SELECT COUNT(*)
+        FROM shop_application
+        <where>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+            <if test="keyword != null">
+                AND (apply_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR shop_name LIKE CONCAT('%', #{keyword}, '%')
+                     OR contact_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </select>
+
+    <!--
+      P3 审核台：分页队列。LEFT JOIN user_account 只为拿到申请人编号/昵称/账号状态，
+      不取任何身份密文（手机号解密与掩码在服务层）。
+      排序：pending 时先来先审（正序），其余状态最近处理的在前。
+    -->
+    <select id="selectForAudit"
+            resultType="com.zhichi.zhichibackend.module.shopapplication.mapper.ShopApplicationMapper$AdminApplicationRow">
+        SELECT a.id,
+               a.apply_no,
+               a.applicant_user_id,
+               u.user_no   AS applicant_user_no,
+               u.nickname  AS applicant_nickname,
+               u.status    AS applicant_status,
+               a.entity_type,
+               a.shop_name,
+               a.contact_name,
+               a.contact_phone,
+               a.license_no,
+               a.intro,
+               a.status,
+               a.submitted_at,
+               a.decided_at,
+               a.review_note,
+               a.reviewer_user_id
+        FROM shop_application a
+        LEFT JOIN user_account u ON u.id = a.applicant_user_id
+        <where>
+            <if test="status != null">
+                AND a.status = #{status}
+            </if>
+            <if test="keyword != null">
+                AND (a.apply_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR a.shop_name LIKE CONCAT('%', #{keyword}, '%')
+                     OR a.contact_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        <choose>
+            <when test="status == 'pending'">
+                ORDER BY a.submitted_at ASC, a.id ASC
+            </when>
+            <otherwise>
+                ORDER BY a.submitted_at DESC, a.id DESC
+            </otherwise>
+        </choose>
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+</mapper>

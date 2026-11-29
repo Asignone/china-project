@@ -1,0 +1,189 @@
+<!-- pages/publish/publish.wxml — 新建 / 编辑作品（P2-B 真实接口） -->
+<view class="page">
+
+  <!-- 无店铺 / 加载失败 -->
+  <view class="empty card" wx:if="{{errText}}">
+    <text class="empty-t">{{errText}}</text>
+    <button class="btn-primary go-btn" bindtap="goShopmanage">去店铺管理</button>
+  </view>
+
+  <block wx:else>
+    <view class="loading" wx:if="{{loading}}">加载中…</view>
+
+    <block wx:else>
+      <!-- 编辑态：状态说明 + 驳回原因 -->
+      <view class="status-bar st-{{status}}" wx:if="{{mode === 'edit'}}">
+        <text class="sb-t">当前状态：{{statusText}}</text>
+        <text class="sb-s" wx:if="{{!editable}}">该状态不可编辑，请先下架后修改</text>
+        <text class="sb-s" wx:else>修改后需重新提交审核</text>
+        <view class="sb-reject" wx:if="{{rejectReason}}">驳回原因：{{rejectReason}}</view>
+      </view>
+
+      <view class="notice" wx:else>发布前请确认：你是作品的实际创作者，且已通过匠人实名认证。</view>
+
+      <!-- 作品图片（第一张为主图） -->
+      <view class="card sec">
+        <view class="sec-title">作品图片 <text class="req">*</text>
+          <text class="sec-sub">最多 {{maxImgs}} 张，第一张作主图</text>
+        </view>
+        <view class="imgs">
+          <view class="img-cell" wx:for="{{imgs}}" wx:key="index">
+            <image src="{{item.url}}" mode="aspectFill" class="img" bindtap="previewImg" data-src="{{item.url}}" />
+            <view class="cover-tag" wx:if="{{index === 0}}">主图</view>
+            <view class="img-del" wx:if="{{editable}}" bindtap="removeImg" data-i="{{index}}">×</view>
+          </view>
+          <view class="img-cell add" wx:if="{{editable && imgs.length < maxImgs}}" bindtap="chooseImgs">
+            <text class="add-plus">＋</text>
+            <text class="add-t">{{uploading === 'imgs' ? '上传中…' : '上传图片'}}</text>
+          </view>
+        </view>
+        <view class="f-tip">主图建议正方形、纯色背景；其余可放细节图、尺寸对比、证书与包装</view>
+      </view>
+
+      <!-- 基本信息 -->
+      <view class="card sec">
+        <view class="sec-title">基本信息</view>
+        <view class="field">
+          <text class="f-label">标题 <text class="req">*</text></text>
+          <input class="f-input" placeholder="如：青花缠枝莲三才杯" value="{{form.title}}"
+                 bindinput="onTitle" maxlength="128" disabled="{{!editable}}" />
+        </view>
+        <view class="field">
+          <text class="f-label">一口价 (¥) <text class="req">*</text></text>
+          <view class="price-wrap">
+            <text class="p-sym">¥</text>
+            <input class="f-input price-input" type="digit" placeholder="0.00" value="{{form.price}}"
+                   bindinput="onPrice" disabled="{{!editable}}" />
+          </view>
+          <view class="price-tip">执瓷统一一口价闪购，商家自主定价</view>
+        </view>
+        <view class="field">
+          <text class="f-label">划线价 (¥) <text class="f-tip">选填，仅作对比展示</text></text>
+          <view class="price-wrap">
+            <text class="p-sym">¥</text>
+            <input class="f-input price-input" type="digit" placeholder="0.00" value="{{form.originalPrice}}"
+                   bindinput="onOriginal" disabled="{{!editable}}" />
+          </view>
+        </view>
+        <view class="field">
+          <text class="f-label">交付方式</text>
+          <view class="chip-row">
+            <view class="chip {{form.stockMode === 'spot' ? 'on' : ''}}" data-v="spot" bindtap="tapStock">现货</view>
+            <view class="chip {{form.stockMode === 'custom' ? 'on' : ''}}" data-v="custom" bindtap="tapStock">定制</view>
+          </view>
+        </view>
+        <view class="field" wx:if="{{form.stockMode === 'spot'}}">
+          <text class="f-label">库存 (件) <text class="req">*</text></text>
+          <input class="f-input" type="number" placeholder="如：5" value="{{form.inventory}}"
+                 bindinput="onInventory" disabled="{{!editable}}" />
+          <view class="price-tip">现货数量即库存上限，购物车与下单都受它约束</view>
+        </view>
+      </view>
+
+      <!-- 四维分类 -->
+      <view class="card sec">
+        <view class="sec-title">分类与工艺</view>
+
+        <view class="field col">
+          <text class="f-label">使用场景 <text class="req">*</text><text class="f-tip">维度一</text></text>
+          <view class="chip-row">
+            <view class="chip {{form.scene === item.id ? 'on' : ''}}" wx:for="{{sceneList}}" wx:key="id"
+                  data-v="{{item.id}}" bindtap="tapScene">{{item.name}}</view>
+          </view>
+        </view>
+
+        <view class="field col">
+          <text class="f-label">装饰工艺 <text class="req">*</text><text class="f-tip">维度二 · 决定鉴定标准</text></text>
+          <view class="chip-row">
+            <view class="chip {{form.craft === item.id ? 'on' : ''}}" wx:for="{{craftList}}" wx:key="id"
+                  data-v="{{item.id}}" bindtap="tapCraft">{{item.name}}</view>
+          </view>
+          <view class="chip-row sub-row" wx:if="{{craftSubs.length > 0}}">
+            <view class="chip sm {{form.craftSub === item ? 'on' : ''}}" wx:for="{{craftSubs}}" wx:key="*this"
+                  data-v="{{item}}" bindtap="tapCraftSub">{{item}}</view>
+          </view>
+        </view>
+
+        <view class="field col">
+          <text class="f-label">产区与窑口 <text class="req">*</text><text class="f-tip">维度四 · 买瓷看"出身"</text></text>
+          <view class="chip-row">
+            <view class="chip {{form.region === item.id ? 'on' : ''}}" wx:for="{{regionList}}" wx:key="id"
+                  data-v="{{item.id}}" bindtap="tapRegion">{{item.name}}</view>
+          </view>
+        </view>
+
+        <view class="field col" wx:for="{{mGroups}}" wx:key="key" wx:for-item="g">
+          <text class="f-label">{{g.name}}<text class="f-tip">{{g.tip}}</text></text>
+          <view class="chip-row">
+            <view class="chip {{mSel[g.key] === opt ? 'on' : ''}}" wx:for="{{g.options}}" wx:key="*this"
+                  wx:for-item="opt" data-k="{{g.key}}" data-v="{{opt}}" bindtap="tapMaterial">{{opt}}</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 短视频 -->
+      <view class="card sec">
+        <view class="sec-title">作品短视频 <text class="sec-sub">≤ 10 秒 · 选填</text></view>
+        <block wx:if="{{video}}">
+          <view class="wv">
+            <image class="wv-poster" src="{{imgs[0].url}}" mode="aspectFill" />
+            <view class="wv-mask"></view>
+            <view class="wv-play" catchtap="previewVideo">▶</view>
+            <view class="wv-meta"><text class="wv-d">{{video.durationText || '00:10'}}</text></view>
+            <view class="wv-del" wx:if="{{editable}}" catchtap="removeVideo">×</view>
+          </view>
+        </block>
+        <view class="wv-add" wx:elif="{{editable}}" bindtap="chooseVideo">
+          <text class="pa-plus">＋</text>
+          <text class="pa-t">{{uploading === 'video' ? '视频上传中…' : '上传作品短视频（拉坯 / 施釉 / 出窑，最长 10 秒）'}}</text>
+        </view>
+      </view>
+
+      <!-- 介绍图片 -->
+      <view class="card sec">
+        <view class="sec-title">作品介绍图片 <text class="sec-sub">最多 {{maxIntro}} 张 · 选填</text></view>
+        <view class="imgs">
+          <view class="img-cell" wx:for="{{introImgs}}" wx:key="index">
+            <image src="{{item.url}}" mode="aspectFill" class="img" bindtap="previewIntro" data-src="{{item.url}}" />
+            <view class="img-del" wx:if="{{editable}}" bindtap="removeIntroImg" data-i="{{index}}">×</view>
+          </view>
+          <view class="img-cell add" wx:if="{{editable && introImgs.length < maxIntro}}" bindtap="chooseIntroImgs">
+            <text class="add-plus">＋</text>
+            <text class="add-t">{{uploading === 'intro' ? '上传中…' : '介绍图'}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 描述与规格 -->
+      <view class="card sec">
+        <view class="sec-title">作品描述</view>
+        <textarea class="desc" placeholder="讲述这件作品的创作故事、尺寸规格与养护说明…"
+                  value="{{form.description}}" bindinput="onDesc" maxlength="2000" auto-height
+                  disabled="{{!editable}}" />
+        <view class="desc-count">{{form.description.length}}/2000</view>
+        <view class="field" style="margin-top:20rpx">
+          <text class="f-label">规格 / 材质备注</text>
+          <input class="f-input" placeholder="如：口径 8cm · 高 5.5cm · 高白泥 · 1300℃ 还原烧"
+                 value="{{form.sizeNote}}" bindinput="onSizeNote" maxlength="255" disabled="{{!editable}}" />
+        </view>
+      </view>
+
+      <view class="agree" wx:if="{{editable}}">
+        提交审核即代表承诺作品原创并同意《匠人交易协议》与平台《内容审核规范》
+      </view>
+
+      <!-- 底部操作 -->
+      <view class="bottombar" wx:if="{{editable}}">
+        <button class="btn-outline bb-btn" data-mode="draft" bindtap="onSubmitTap" disabled="{{saving || uploading}}">
+          {{saving ? '保存中…' : '保存草稿'}}
+        </button>
+        <button class="btn-primary bb-btn" data-mode="submit" bindtap="onSubmitTap" disabled="{{saving || uploading}}">
+          {{saving ? '提交中…' : (mode === 'edit' ? '保存并提交审核' : '提交审核')}}
+        </button>
+      </view>
+      <view class="bottombar" wx:else>
+        <button class="btn-outline bb-btn" bindtap="goBack">返回作品管理</button>
+      </view>
+    </block>
+  </block>
+</view>

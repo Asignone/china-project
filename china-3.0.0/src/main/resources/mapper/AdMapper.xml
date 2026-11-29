@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.ad.mapper.AdMapper">
+
+    <!-- 当前在投：广告位启用 + 计划 online + 落在投放时段内（NULL 视为不限） -->
+    <select id="selectLive"
+            resultType="com.zhichi.zhichibackend.module.ad.mapper.AdMapper$AdRow">
+        SELECT c.id,
+               c.campaign_no,
+               c.title,
+               c.subtitle,
+               c.media_key,
+               c.link_type,
+               c.link_id,
+               c.weight,
+               c.starts_at,
+               c.ends_at,
+               p.position_code
+        FROM ad_campaign c
+        JOIN ad_position p ON p.id = c.position_id AND p.enabled = 1
+        WHERE p.position_code = #{positionCode}
+          AND c.status = 'online'
+          AND (c.starts_at IS NULL OR c.starts_at &lt;= NOW(3))
+          AND (c.ends_at IS NULL OR c.ends_at &gt;= NOW(3))
+        ORDER BY c.weight DESC, c.id ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countCampaign" resultType="int">
+        SELECT COUNT(*) FROM ad_campaign WHERE id = #{campaignId}
+    </select>
+
+    <!-- 事件上报：前端可能重试，request_id 唯一键做幂等，重复直接忽略 -->
+    <insert id="insertEvent">
+        INSERT IGNORE INTO ad_event (campaign_id, event_type, occurred_at, request_id)
+        VALUES (#{campaignId}, #{eventType}, NOW(3), #{requestId})
+    </insert>
+
+</mapper>

@@ -1,0 +1,121 @@
+<!-- pages/favorites/favorites.wxml -->
+<view class="page">
+
+  <view class="head between">
+    <text class="head-title">我的收藏</text>
+    <view class="head-actions">
+      <text wx:if="{{tab === 'work' && list.length}}" class="mode" bindtap="toggleMode">
+        {{selectMode ? '完成' : '管理'}}
+      </text>
+    </view>
+  </view>
+
+  <!-- 收藏分类：作品 / 店铺 -->
+  <view class="tabs">
+    <view class="tab {{tab === 'work' ? 'on' : ''}}" data-tab="work" bindtap="switchTab">
+      收藏作品<text class="tab-n">{{list.length}}</text>
+    </view>
+    <view class="tab {{tab === 'shop' ? 'on' : ''}}" data-tab="shop" bindtap="switchTab">
+      收藏店铺<text class="tab-n">{{shopList.length}}</text>
+    </view>
+  </view>
+
+  <view class="head-sub" wx:if="{{tab === 'work' && list.length && !selectMode}}">共 {{list.length}} 件心头好</view>
+  <view class="head-sub" wx:if="{{tab === 'shop' && shopList.length}}">共 {{shopList.length}} 家店铺</view>
+
+  <!-- ================= 作品 ================= -->
+  <block wx:if="{{tab === 'work'}}">
+    <!-- 空态 -->
+    <view class="empty" wx:if="{{list.length === 0}}">
+      <view class="empty-circle">🤍</view>
+      <text class="empty-t">还没有收藏的作品</text>
+      <text class="empty-s">看到心动的器物，点红心❤️ 就能收进来</text>
+      <view class="empty-btns">
+        <button class="btn-primary e-btn" bindtap="goHome">逛逛首页</button>
+        <button class="btn-outline e-btn" bindtap="goMarket">去市集</button>
+      </view>
+    </view>
+
+    <!-- 收藏列表 -->
+    <view class="grid" wx:else>
+      <view class="cell" wx:for="{{list}}" wx:key="id">
+        <view class="fav-wrap">
+          <product-card item="{{item}}" bind:tap="goDetail" />
+
+          <!-- 管理模式勾选角 -->
+          <view class="select-tag" wx:if="{{selectMode}}" data-id="{{item.id}}" catchtap="tapSelect">
+            <view class="ck {{checked[item.id] ? 'on' : ''}}">✓</view>
+          </view>
+          <!-- 普通模式的取消按钮 -->
+          <view class="heart-rm" wx:else data-id="{{item.id}}" catchtap="unFav">♥</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 相似作品推荐 -->
+    <view class="rec" wx:if="{{recWorks.length}}">
+      <view class="rec-head">
+        <text class="rec-t">相似作品推荐</text>
+        <text class="rec-s">根据你的收藏偏好</text>
+      </view>
+      <view class="grid">
+        <view class="cell" wx:for="{{recWorks}}" wx:key="id">
+          <product-card item="{{item}}" bind:tap="goRecWork" />
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- ================= 店铺 ================= -->
+  <block wx:else>
+    <view class="empty" wx:if="{{shopList.length === 0}}">
+      <view class="empty-circle">🏪</view>
+      <text class="empty-t">还没有收藏的店铺</text>
+      <text class="empty-s">在店铺页点右上角 ♥ 就能收藏店铺</text>
+      <view class="empty-btns">
+        <button class="btn-primary e-btn" bindtap="goMarket">去逛市集</button>
+      </view>
+    </view>
+
+    <view class="shop-list" wx:else>
+      <view class="shop-item card" wx:for="{{shopList}}" wx:key="sid" data-sid="{{item.sid}}" bindtap="goShop">
+        <view class="si-av" style="background:linear-gradient(150deg,{{item.hue[0]}},{{item.hue[1]}})">{{item.avatarText}}</view>
+        <view class="si-info">
+          <view class="si-name">{{item.shopName}}
+            <text class="tag-level {{item.level}}">{{item.levelText}}</text>
+          </view>
+          <view class="si-sub">{{item.artisan}} · {{item.city}} · 粉丝 {{item.fans}}</view>
+          <view class="si-intro">{{item.intro}}</view>
+        </view>
+        <view class="si-rm" data-sid="{{item.sid}}" catchtap="unFavShop">♥</view>
+      </view>
+    </view>
+
+    <!-- 店铺推荐 -->
+    <view class="rec" wx:if="{{recShops.length}}">
+      <view class="rec-head">
+        <text class="rec-t">店铺推荐</text>
+        <text class="rec-s">你可能感兴趣的匠人店铺</text>
+      </view>
+      <view class="shop-list">
+        <view class="shop-item card" wx:for="{{recShops}}" wx:key="sid" data-sid="{{item.sid}}" bindtap="goRecShop">
+          <view class="si-av" style="background:linear-gradient(150deg,{{item.hue[0]}},{{item.hue[1]}})">{{item.avatarText}}</view>
+          <view class="si-info">
+            <view class="si-name">{{item.shopName}}
+              <text class="tag-level {{item.level}}">{{item.levelText}}</text>
+            </view>
+            <view class="si-sub">{{item.artisan}} · {{item.city}} · 粉丝 {{item.fans}}</view>
+            <view class="si-intro">{{item.intro}}</view>
+          </view>
+          <view class="si-go">进店 ›</view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 管理模式底部操作条 -->
+  <view class="manage-bar" wx:if="{{selectMode}}">
+    <button class="btn-outline m-btn" bindtap="toggleMode">取消</button>
+    <button class="btn-primary m-btn" bindtap="deleteChecked">删除所选</button>
+  </view>
+</view>

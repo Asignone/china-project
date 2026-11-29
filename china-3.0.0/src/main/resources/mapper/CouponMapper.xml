@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  优惠券写侧（W6-3）。
+  防超发靠两条：selectTemplateForUpdate 行锁 + incrementClaimed 的条件 UPDATE；
+  不靠"先查后写"的内存判断（并发下必错）。
+-->
+<mapper namespace="com.zhichi.zhichibackend.module.coupon.mapper.CouponMapper">
+
+    <sql id="templateColumns">
+        id, coupon_code AS couponCode, name, coupon_type AS couponType,
+        threshold_amount AS thresholdAmount, discount_value AS discountValue,
+        discount_unit AS discountUnit, max_discount_amount AS maxDiscountAmount,
+        total_quantity AS totalQuantity, per_user_limit AS perUserLimit,
+        claimed_count AS claimedCount, used_count AS usedCount, note,
+        starts_at AS startsAt, ends_at AS endsAt, enabled, created_by AS createdBy,
+        created_at AS createdAt, updated_at AS updatedAt
+    </sql>
+
+    <select id="selectTemplate"
+            resultType="com.zhichi.zhichibackend.module.coupon.mapper.CouponMapper$TemplateRow">
+        SELECT <include refid="templateColumns"/>
+        FROM coupon_template
+        WHERE id = #{id}
+    </select>
+
+    <!-- 行锁：领券 / 改模板 / 删模板的前置读 -->
+    <select id="selectTemplateForUpdate"
+            resultType="com.zhichi.zhichibackend.module.coupon.mapper.CouponMapper$TemplateRow">
+        SELECT <include refid="templateColumns"/>
+        FROM coupon_template
+        WHERE id = #{id}
+        FOR UPDATE
+    </select>
+
+    <select id="selectIdByCode" resultType="java.lang.Long">
+        SELECT id FROM coupon_template WHERE coupon_code = #{couponCode} LIMIT 1
+    </select>
+
+    <insert id="insertTemplate" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO coupon_template
+            (coupon_code, name, coupon_type, threshold_amount, discount_value, discount_unit,
+             max_discount_amount, total_quantity, per_user_limit, claimed_count, used_count,
+             note, starts_at, ends_at, enabled, created_by)
+        VALUES
+            (#{couponCode}, #{name}, #{couponType}, #{thresholdAmount}, #{discountValue}, #{discountUnit},
+             #{maxDiscountAmount,jdbcType=DECIMAL}, #{totalQuantity}, #{perUserLimit}, 0, 0,
+             #{note}, #{startsAt,jdbcType=TIMESTAMP}, #{endsAt,jdbcType=TIMESTAMP}, #{enabled},
+             #{createdBy,jdbcType=BIGINT})
+    </insert>
+
+    <update id="updateTemplate">
+        UPDATE coupon_template
+        SET name = #{name},
+            coupon_type = #{couponType},
+            threshold_amount = #{thresholdAmount},
+            discount_value = #{discountValue},
+            discount_unit = #{discountUnit},
+            max_discount_amount = #{maxDiscountAmount,jdbcType=DECIMAL},
+            total_quantity = #{totalQuantity},
+            per_user_limit = #{perUserLimit},
+            starts_at = #{startsAt,jdbcType=TIMESTAMP},
+            ends_at = #{endsAt,jdbcType=TIMESTAMP},
+            note = #{note}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateEnabled">
+        UPDATE coupon_template SET enabled = #{enabled} WHERE id = #{id}
+    </update>
+
+    <delete id="deleteTemplate">
+        DELETE FROM coupon_template WHERE id = #{id}
+    </delete>
+
+    <!-- 原子占用名额：0 行 = 已发完（并发下也不会超发） -->
+    <update id="incrementClaimed">
+        UPDATE coupon_template
+        SET claimed_count = claimed_count + 1
+        WHERE id = #{id}
+          AND (total_quantity = 0 OR claimed_count &lt; total_quantity)
+    </update>
+
+    <select id="selectScopes"
+            resultType="com.zhichi.zhichibackend.module.coupon.mapper.CouponMapper$ScopeRow">
+        SELECT s.id, s.scope_type AS scopeType, s.scope_ref_id AS scopeRefId,
+               c.category_code AS scopeCode, c.name AS scopeName
+        FROM coupon_template_scope s
+        LEFT JOIN catalog_category c
+               ON c.id = s.scope_ref_id AND c.category_type = s.scope_type
+        WHERE s.coupon_template_id = #{templateId}
+        ORDER BY s.id
+    </select>
+
+    <delete id="deleteScopes">
+        DELETE FROM coupon_template_scope WHERE coupon_template_id = #{templateId}
+    </delete>
+
+    <insert id="insertScope">
+        INSERT IGNORE INTO coupon_template_scope (coupon_template_id, scope_type, scope_ref_id)
+        VALUES (#{templateId}, #{scopeType}, #{scopeRefId})
+    </insert>
+
+    <select id="countUserCoupons" resultType="int">
+        SELECT COUNT(*)
+        FROM user_coupon
+        WHERE user_id = #{userId}
+          AND coupon_template_id = #{templateId}
+    </select>
+
+    <insert id="insertUserCoupon">
+        INSERT INTO user_coupon (coupon_no, user_id, coupon_template_id, status, expires_at)
+        VALUES (#{couponNo}, #{userId}, #{couponTemplateId}, #{status},
+                #{expiresAt,jdbcType=TIMESTAMP})
+    </insert>
+
+    <select id="selectUserCouponIdByNo" resultType="java.lang.Long">
+        SELECT id FROM user_coupon WHERE coupon_no = #{couponNo} LIMIT 1
+    </select>
+
+    <select id="selectUserCoupon"
+            resultType="com.zhichi.zhichibackend.module.coupon.mapper.CouponMapper$UserCouponRow">
+        SELECT id, coupon_no AS couponNo, user_id AS userId,
+               coupon_template_id AS couponTemplateId, status,
+               claimed_at AS claimedAt, used_at AS usedAt,
+               used_order_id AS usedOrderId, expires_at AS expiresAt
+        FROM user_coupon
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectShopIdByNo" resultType="java.lang.Long">
+        SELECT id FROM shop WHERE shop_no = #{shopNo} AND deleted_at IS NULL LIMIT 1
+    </select>
+
+    <select id="selectPolicy"
+            resultType="com.zhichi.zhichibackend.module.coupon.mapper.CouponMapper$PolicyRow">
+        SELECT id, shop_id AS shopId, coupon_template_id AS couponTemplateId,
+               accepted, min_threshold AS minThreshold, note, updated_at AS updatedAt
+        FROM shop_coupon_policy
+        WHERE shop_id = #{shopId}
+          AND coupon_template_id = #{templateId}
+    </select>
+
+    <insert id="upsertPolicy">
+        INSERT INTO shop_coupon_policy (shop_id, coupon_template_id, accepted, min_threshold, note)
+        VALUES (#{shopId}, #{templateId}, #{accepted}, #{minThreshold}, #{note})
+        ON DUPLICATE KEY UPDATE
+            accepted = VALUES(accepted),
+            min_threshold = VALUES(min_threshold),
+            note = VALUES(note)
+    </insert>
+
+    <select id="selectPolicyScopes"
+            resultType="com.zhichi.zhichibackend.module.coupon.mapper.CouponMapper$ScopeRow">
+        SELECT ps.id, ps.scope_type AS scopeType, ps.scope_ref_id AS scopeRefId,
+               c.category_code AS scopeCode, c.name AS scopeName
+        FROM shop_coupon_policy_scope ps
+        LEFT JOIN catalog_category c
+               ON c.id = ps.scope_ref_id AND c.category_type = ps.scope_type
+        WHERE ps.policy_id = #{policyId}
+        ORDER BY ps.id
+    </select>
+
+    <!-- ============================ 读侧（P0-1） ============================ -->
+
+    <!--
+      模板列表：onlyAvailable=true 时叠加"启用 + 有效期内 + 未发完 + 未超单人限领"。
+      单人限领用 EXISTS 子查询而不是 JOIN + GROUP BY：不会放大行数，也不会把
+      claimed_count 之类聚合列读错。
+    -->
+    <select id="selectTemplates"
+            resultType="com.zhichi.zhichibackend.module.coupon.mapper.CouponMapper$TemplateRow">
+        SELECT <include refid="templateColumns"/>
+        FROM coupon_template t
+        <where>
+            <if test="onlyAvailable">
+                t.enabled = 1
+                AND (t.starts_at IS NULL OR t.starts_at &lt;= NOW(3))
+                AND (t.ends_at IS NULL OR t.ends_at &gt;= NOW(3))
+                AND (t.total_quantity = 0 OR t.claimed_count &lt; t.total_quantity)
+                <if test="userId != null">
+                    AND (SELECT COUNT(*) FROM user_coupon uc
+                          WHERE uc.user_id = #{userId}
+                            AND uc.coupon_template_id = t.id) &lt; t.per_user_limit
+                </if>
+            </if>
+        </where>
+        ORDER BY t.id DESC
+    </select>
+
+    <select id="selectUserCoupons"
+            resultType="com.zhichi.zhichibackend.module.coupon.mapper.CouponMapper$UserCouponDetailRow">
+        SELECT uc.id, uc.coupon_no AS couponNo, uc.user_id AS userId,
+               uc.coupon_template_id AS couponTemplateId, uc.status,
+               uc.claimed_at AS claimedAt, uc.used_at AS usedAt, uc.expires_at AS expiresAt,
+               t.name AS templateName, t.coupon_type AS couponType,
+               t.threshold_amount AS thresholdAmount, t.discount_value AS discountValue,
+               t.discount_unit AS discountUnit, t.max_discount_amount AS maxDiscountAmount,
+               t.note, t.starts_at AS startsAt, t.ends_at AS endsAt, t.enabled
+        FROM user_coupon uc
+        JOIN coupon_template t ON t.id = uc.coupon_template_id
+        WHERE uc.user_id = #{userId}
+        ORDER BY uc.claimed_at DESC, uc.id DESC
+    </select>
+
+    <select id="selectPoliciesByShop"
+            resultType="com.zhichi.zhichibackend.module.coupon.mapper.CouponMapper$PolicyRow">
+        SELECT id, shop_id AS shopId, coupon_template_id AS couponTemplateId,
+               accepted, min_threshold AS minThreshold, note, updated_at AS updatedAt
+        FROM shop_coupon_policy
+        WHERE shop_id = #{shopId}
+        ORDER BY coupon_template_id
+    </select>
+
+    <select id="selectScopesByTemplateIds"
+            resultType="com.zhichi.zhichibackend.module.coupon.mapper.CouponMapper$ScopeRow">
+        SELECT s.id, s.coupon_template_id AS templateId, s.scope_type AS scopeType,
+               s.scope_ref_id AS scopeRefId, c.category_code AS scopeCode, c.name AS scopeName
+        FROM coupon_template_scope s
+        LEFT JOIN catalog_category c
+               ON c.id = s.scope_ref_id AND c.category_type = s.scope_type
+        WHERE s.coupon_template_id IN
+        <foreach collection="templateIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        ORDER BY s.id
+    </select>
+
+    <select id="selectPolicyScopesByPolicyIds"
+            resultType="com.zhichi.zhichibackend.module.coupon.mapper.CouponMapper$ScopeRow">
+        SELECT ps.id, ps.policy_id AS policyId, ps.scope_type AS scopeType,
+               ps.scope_ref_id AS scopeRefId, c.category_code AS scopeCode, c.name AS scopeName
+        FROM shop_coupon_policy_scope ps
+        LEFT JOIN catalog_category c
+               ON c.id = ps.scope_ref_id AND c.category_type = ps.scope_type
+        WHERE ps.policy_id IN
+        <foreach collection="policyIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        ORDER BY ps.id
+    </select>
+
+    <delete id="deletePolicyScopes">
+        DELETE FROM shop_coupon_policy_scope WHERE policy_id = #{policyId}
+    </delete>
+
+    <insert id="insertPolicyScope">
+        INSERT IGNORE INTO shop_coupon_policy_scope (policy_id, scope_type, scope_ref_id)
+        VALUES (#{policyId}, #{scopeType}, #{scopeRefId})
+    </insert>
+
+</mapper>

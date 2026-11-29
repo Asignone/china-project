@@ -1,0 +1,81 @@
+<!-- pages/admin-products/admin-products.wxml — 平台 · 商品审核队列（P3-B） -->
+<view class="page">
+
+  <!-- 队列概览 -->
+  <view class="hero card">
+    <view class="hero-l">
+      <view class="hero-t">商品审核</view>
+      <view class="hero-s">跨店铺队列 · 通过后自动上架，驳回必须写明原因</view>
+    </view>
+    <view class="hero-n">
+      <text class="hn-n">{{total}}</text>
+      <text class="hn-l">{{status === 'pending' ? '件待审' : '件作品'}}</text>
+    </view>
+  </view>
+
+  <!-- 状态筛选 -->
+  <scroll-view class="tabs" scroll-x enable-flex>
+    <view class="tab {{status === item.key ? 'on' : ''}}" wx:for="{{tabs}}" wx:key="key"
+          data-key="{{item.key}}" bindtap="switchStatus">{{item.label}}</view>
+  </scroll-view>
+
+  <!-- 搜索 -->
+  <view class="search card">
+    <input class="s-in" placeholder="搜索标题 / 作品编号 / 店铺名" value="{{keyword}}"
+           bindinput="onKeyword" bindconfirm="doSearch" confirm-type="search" />
+    <text class="s-btn" bindtap="doSearch">搜索</text>
+    <text class="s-clear" wx:if="{{keyword}}" bindtap="clearKeyword">×</text>
+  </view>
+
+  <!-- 加载中 -->
+  <view class="loading" wx:if="{{loading}}">
+    <view class="dot"></view>
+    <text class="loading-t">正在加载审核队列…</text>
+  </view>
+
+  <!-- 失败态：可重试，不伪装成空列表 -->
+  <view class="err card" wx:elif="{{errorText}}">
+    <text class="err-ico">⚠️</text>
+    <text class="err-t">加载失败</text>
+    <text class="err-s">{{errorText}}</text>
+    <view class="err-acts">
+      <text class="btn-sm primary" bindtap="retry">重试</text>
+      <text class="btn-sm" bindtap="goBack">返回</text>
+    </view>
+  </view>
+
+  <!-- 空态 -->
+  <view class="empty" wx:elif="{{list.length === 0}}">
+    <text class="empty-ico">🫙</text>
+    <text class="empty-t">{{emptyTitle}}</text>
+    <text class="empty-s">{{emptyHint}}</text>
+    <text class="empty-link" wx:if="{{keyword}}" bindtap="clearKeyword">清空搜索</text>
+  </view>
+
+  <!-- 列表 -->
+  <view class="list" wx:else>
+    <view class="item card" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="goReview">
+      <view class="it-thumb" style="background:linear-gradient(150deg,{{item.hue[0]}},{{item.hue[1]}})">
+        <image wx:if="{{item.cover}}" class="it-img" src="{{item.cover}}" mode="aspectFill" />
+        <view class="st-chip st-{{item.status}}">{{item.statusText}}</view>
+      </view>
+
+      <view class="it-main">
+        <view class="it-title">{{item.title || '未命名作品'}}</view>
+        <view class="it-shop">
+          {{item.shopName || '未知店铺'}}
+          <text class="it-sid" wx:if="{{item.sid}}">{{item.sid}}</text>
+        </view>
+        <view class="it-price">{{item.priceText}}<text class="it-stock">{{item.stockText}}</text></view>
+        <view class="it-meta">{{item.productNo || '未生成编号'}} · 提交 {{item.submittedText}}</view>
+        <view class="it-media">{{item.mediaSummary}}</view>
+        <view class="it-reject" wx:if="{{item.rejectText}}">驳回原因：{{item.rejectText}}</view>
+      </view>
+
+      <view class="it-go {{item.canAudit ? 'on' : ''}}">{{item.canAudit ? '去审核' : '查看'}} ›</view>
+    </view>
+
+    <view class="more" wx:if="{{hasMore}}" bindtap="loadMore">加载更多</view>
+    <view class="foot-tip">共 {{total}} 件 · 审核通过即置为在售，驳回原因会同步给商家</view>
+  </view>
+</view>

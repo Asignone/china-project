@@ -1,0 +1,193 @@
+<!-- pages/admin-bid/admin-bid.wxml — 关键词竞价 -->
+<view class="page">
+  <view style="margin:16rpx 24rpx 0;padding:16rpx 20rpx;border-radius:12rpx;background:#FFF6E6;border:1rpx solid #E8C88A;color:#8C6A2F;font-size:22rpx;line-height:1.6;">⚠ 本模块尚未接入后端：页面内容为示例数据，仅用于查看交互，<text style="font-weight:700">不可作为业务依据</text>；所有按钮不会写入数据库。</view>
+
+
+  <!-- KPI -->
+  <view class="kpi card">
+    <view class="kpi-hd">
+      <text class="kpi-t">关键词竞价概览</text>
+      <text class="kpi-more" bindtap="goAds">广告位管理 ›</text>
+    </view>
+    <view class="kpi-row">
+      <view class="kpi-i"><text class="k-n">{{metrics.total}}</text><text class="k-l">关键词</text></view>
+      <view class="kpi-i"><text class="k-n">{{metrics.running}}</text><text class="k-l">推广中</text></view>
+      <view class="kpi-i"><text class="k-n">{{metrics.avgBidText}}</text><text class="k-l">平均出价</text></view>
+      <view class="kpi-i"><text class="k-n">{{metrics.spentText}}</text><text class="k-l">累计消耗</text></view>
+    </view>
+    <view class="kpi-foot">
+      <text class="kf-l">曝光</text><text class="kf-v">{{metrics.impText}}</text>
+      <text class="kf-l">点击</text><text class="kf-v">{{metrics.clkText}}</text>
+      <text class="kf-l">点击率</text><text class="kf-v">{{metrics.ctr}}%</text>
+    </view>
+    <view class="rule" bindtap="showRule">竞价规则与计费说明 ›</view>
+  </view>
+
+  <!-- 热词预览 -->
+  <view class="panel card">
+    <view class="ph">前台搜索热词预览</view>
+    <view class="hot-tags">
+      <view class="hot-tag" wx:for="{{hotList}}" wx:key="keyword" data-kw="{{item.keyword}}" bindtap="testSearch">
+        <text class="ht-n">{{item.keyword}}</text>
+        <text class="ht-t {{item._isAd ? 'ad' : ''}}">{{item._tagText}}</text>
+      </view>
+    </view>
+    <view class="hot-hint">点击任一热词到市集验证竞价落地效果</view>
+  </view>
+
+  <!-- 排序 -->
+  <view class="sortbar">
+    <view class="sort {{sort === item.key ? 'on' : ''}}" wx:for="{{sorts}}" wx:key="key"
+          data-s="{{item.key}}" bindtap="onSort">{{item.label}}</view>
+    <text class="sort-add" bindtap="openNew">＋ 新建</text>
+  </view>
+
+  <!-- 列表 -->
+  <view class="list">
+    <view class="row card" wx:for="{{list}}" wx:key="id">
+      <view class="row-hd">
+        <view class="kw-block">
+          <text class="kw-t">{{item.keyword}}</text>
+          <text class="kw-m">{{item._matchText}}</text>
+        </view>
+        <view class="row-st {{item._status}}">{{item._statusText}}</view>
+      </view>
+
+      <!-- 竞价排名可视化 -->
+      <view class="battle">
+        <view class="bt-l">
+          <text class="bt-lb">出价</text>
+          <text class="bt-v">{{item._bidText}}</text>
+        </view>
+        <text class="bt-x">×</text>
+        <view class="bt-l">
+          <text class="bt-lb">质量分</text>
+          <text class="bt-v">{{item.quality}}</text>
+        </view>
+        <text class="bt-x">=</text>
+        <view class="bt-l score">
+          <text class="bt-lb">竞价得分</text>
+          <text class="bt-v hi">{{item._scoreText}}</text>
+        </view>
+        <view class="bt-rank {{item._rank === 1 ? 'top' : ''}}">{{item._rankText}}</view>
+      </view>
+
+      <view class="row-meta">
+        <text class="mt">{{item._regionText}}</text>
+        <text class="mt">{{item._periodText}}</text>
+        <text class="mt">日预算 {{item.dailyBudget > 0 ? '¥' + item.dailyBudget : '不限'}}</text>
+      </view>
+
+      <view class="row-land">落地页：{{item._landingText}}</view>
+
+      <view class="row-stats">
+        <view class="rs-i"><text class="rs-n">{{item._impText}}</text><text class="rs-l">曝光</text></view>
+        <view class="rs-i"><text class="rs-n">{{item._clkText}}</text><text class="rs-l">点击</text></view>
+        <view class="rs-i"><text class="rs-n">{{item._ctrText}}</text><text class="rs-l">点击率</text></view>
+        <view class="rs-i"><text class="rs-n">{{item._spentText}}</text><text class="rs-l">消耗</text></view>
+      </view>
+
+      <view class="row-acts">
+        <view class="act" data-id="{{item.id}}" data-step="-0.2" bindtap="quickBid">降价 0.2</view>
+        <view class="act up" data-id="{{item.id}}" data-step="0.2" bindtap="quickBid">加价 0.2</view>
+        <view class="act" data-id="{{item.id}}" bindtap="openEdit">改价</view>
+        <view class="act" data-id="{{item.id}}" bindtap="toggle">{{item.enabled === false ? '开启' : '暂停'}}</view>
+        <view class="act danger" data-id="{{item.id}}" bindtap="remove">删除</view>
+      </view>
+    </view>
+
+    <view class="empty" wx:if="{{list.length === 0}}">
+      <view class="empty-ico">🔍</view>
+      <view class="empty-t">暂无竞价关键词</view>
+      <view class="empty-s">新建关键词后即可参与搜索竞价</view>
+    </view>
+  </view>
+
+  <!-- ============ 编辑器 ============ -->
+  <view class="sheet-mask" wx:if="{{editor}}" bindtap="closeEditor"></view>
+  <view class="sheet {{editor ? 'show' : ''}}">
+    <view class="sh-head">
+      <text class="sh-t">{{form.id ? '编辑关键词' : '新建竞价关键词'}}</text>
+      <text class="sh-close" bindtap="closeEditor">×</text>
+    </view>
+
+    <scroll-view scroll-y class="sh-body" wx:if="{{form}}">
+      <view class="sh-group">
+        <text class="sg-l">关键词（不超过 20 字）</text>
+        <input class="sg-i" placeholder="如：柴烧主人杯" value="{{form.keyword}}" bindinput="onKeyword" />
+      </view>
+
+      <view class="sh-group">
+        <text class="sg-l">匹配方式</text>
+        <picker mode="selector" range="{{matchNames}}" value="{{matchIndex}}" bindchange="onMatch">
+          <view class="sg-pick">{{form._matchText}} ›</view>
+        </picker>
+      </view>
+
+      <view class="sh-row">
+        <view class="sh-half">
+          <text class="sg-l">出价 (元/次)</text>
+          <input class="sg-i" type="digit" value="{{form.bid}}" bindinput="onBid" placeholder="1.00" />
+        </view>
+        <view class="sh-half">
+          <text class="sg-l">质量分 (1-10)</text>
+          <input class="sg-i" type="number" value="{{form.quality}}" bindinput="onQuality" placeholder="6" />
+        </view>
+      </view>
+
+      <!-- 竞价得分实时预览 -->
+      <view class="score-preview">
+        <text class="sp-t">竞价得分</text>
+        <text class="sp-v">{{form._scoreText}}</text>
+        <text class="sp-h">{{form._qualityHint}}</text>
+      </view>
+
+      <view class="sh-row">
+        <view class="sh-half">
+          <text class="sg-l">投放地域</text>
+          <picker mode="selector" range="{{regionNames}}" value="{{regionIndex}}" bindchange="onRegion">
+            <view class="sg-pick">{{form._regionText}} ›</view>
+          </picker>
+        </view>
+        <view class="sh-half">
+          <text class="sg-l">投放时段</text>
+          <picker mode="selector" range="{{periodNames}}" value="{{periodIndex}}" bindchange="onPeriod">
+            <view class="sg-pick">{{form._periodText}} ›</view>
+          </picker>
+        </view>
+      </view>
+
+      <view class="sh-group">
+        <text class="sg-l">日预算 (元，0=不限)</text>
+        <input class="sg-i" type="number" value="{{form.dailyBudget}}" bindinput="onDailyBudget" placeholder="0" />
+      </view>
+
+      <!-- 落地页 -->
+      <view class="sh-group">
+        <text class="sg-l">落地页类型</text>
+        <picker mode="selector" range="{{landingTypeNames}}" value="{{landingTypeIndex}}" bindchange="onLandingType">
+          <view class="sg-pick">{{form._landingTypeText}} ›</view>
+        </picker>
+      </view>
+
+      <view class="sh-group">
+        <text class="sg-l">落地页</text>
+        <picker mode="selector" range="{{landingNames}}" value="{{landingIndex}}" bindchange="onLanding">
+          <view class="sg-pick">{{form._landingName}} ›</view>
+        </picker>
+      </view>
+
+      <view class="sw-row">
+        <text class="sw-l">开启推广</text>
+        <switch checked="{{form.enabled}}" color="#B06550" bindchange="toggleEnabled" />
+      </view>
+
+      <view class="err-inline" wx:if="{{editError}}">{{editError}}</view>
+    </scroll-view>
+
+    <view class="sh-foot">
+      <button class="btn-ghost" bindtap="closeEditor">取消</button>
+      <button class="btn-primary" bindtap="save">保存</button>
+    </view>
+  </view>
+</view>

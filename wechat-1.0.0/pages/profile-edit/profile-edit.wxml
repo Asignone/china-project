@@ -1,0 +1,69 @@
+<!-- pages/profile-edit/profile-edit.wxml — 个人资料 -->
+<view class="page">
+
+  <!-- 头像 -->
+  <view class="panel card">
+    <view class="ava-row" bindtap="chooseAvatar">
+      <view class="ava-box">
+        <image wx:if="{{form.avatarUrl}}" class="ava-img" src="{{form.avatarUrl}}" mode="aspectFill" />
+        <view wx:else class="ava-ph">{{avatarChar}}</view>
+      </view>
+      <view class="ava-info">
+        <view class="ava-t">点击更换头像</view>
+        <view class="ava-s">支持从相册选择或拍摄</view>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+  </view>
+
+  <!-- 基本信息 -->
+  <view class="panel card">
+    <view class="sec-title">基本信息</view>
+
+    <view class="field">
+      <text class="f-k">昵称<text class="req">*</text></text>
+      <input class="f-in" placeholder="最多 12 个字" value="{{form.nickname}}"
+             bindinput="onNickname" maxlength="12" />
+    </view>
+
+    <view class="field">
+      <text class="f-k">性别</text>
+      <view class="chips">
+        <view class="chip {{form.gender === item ? 'on' : ''}}" wx:for="{{['男','女','保密']}}" wx:key="*this"
+              data-v="{{item}}" bindtap="tapGender">{{item}}</view>
+      </view>
+    </view>
+
+    <view class="field">
+      <text class="f-k">所在地区</text>
+      <picker mode="region" value="{{form.region}}" bindchange="onRegion">
+        <view class="f-picker {{form.regionText ? '' : 'ph'}}">
+          {{form.regionText || '请选择省 / 市 / 区'}}
+        </view>
+      </picker>
+    </view>
+
+    <view class="field">
+      <text class="f-k">生日</text>
+      <picker mode="date" value="{{form.birthday}}" end="2026-12-31" bindchange="onBirthday">
+        <view class="f-picker {{form.birthday ? '' : 'ph'}}">
+          {{form.birthday || '请选择出生日期'}}
+        </view>
+      </picker>
+    </view>
+
+    <view class="field">
+      <text class="f-k">个性签名</text>
+      <textarea class="f-ta" placeholder="写一句喜欢的话，让匠人更懂你（选填）"
+                value="{{form.bio}}" bindinput="onBio" maxlength="60" auto-height />
+    </view>
+  </view>
+
+  <view class="submit-bar">
+    <button class="btn-primary sub-btn" bindtap="save" disabled="{{saving}}">
+      {{saving ? '保存中…' : '保存资料'}}
+    </button>
+  </view>
+
+  <view class="foot-tip">资料仅用于站内展示，保存于本机</view>
+</view>

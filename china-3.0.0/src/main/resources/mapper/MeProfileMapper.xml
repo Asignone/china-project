@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.me.mapper.MeProfileMapper">
+
+    <!-- 完整资料行；column 别名与 ProfileRow 字段一一对应（city 映射为 city，VO 层再改名 profileCity） -->
+    <select id="selectProfile"
+            resultType="com.zhichi.zhichibackend.module.me.mapper.MeProfileMapper$ProfileRow">
+        SELECT user_id   AS userId,
+               gender    AS gender,
+               province  AS province,
+               city      AS city,
+               district  AS district,
+               birthday  AS birthday,
+               bio       AS bio
+        FROM user_profile
+        WHERE user_id = #{userId}
+    </select>
+
+    <!-- 只改 nickname / avatar_url；其它账号列（status、is_test、user_no…）一律不出现 -->
+    <update id="updateAccount">
+        UPDATE user_account
+        <set>
+            <if test="nickname != null">nickname = #{nickname},</if>
+            <if test="avatarUrl != null">avatar_url = #{avatarUrl},</if>
+        </set>
+        WHERE id = #{userId}
+          AND deleted_at IS NULL
+    </update>
+
+    <!--
+      只改六个允许字段中的资料列。
+      birthday 用独立的 birthdaySet 开关：null 是"清空为 NULL"，与"未传不改"必须区分。
+    -->
+    <update id="updateProfile">
+        UPDATE user_profile
+        <set>
+            <if test="gender != null">gender = #{gender},</if>
+            <if test="province != null">province = #{province},</if>
+            <if test="city != null">city = #{city},</if>
+            <if test="district != null">district = #{district},</if>
+            <if test="birthdaySet">birthday = #{birthday,jdbcType=DATE},</if>
+            <if test="bio != null">bio = #{bio},</if>
+        </set>
+        WHERE user_id = #{userId}
+    </update>
+
+    <!-- 并发安全补齐：主键冲突即 no-op，不会产生第二行 -->
+    <insert id="insertProfileIfAbsent">
+        INSERT INTO user_profile (user_id)
+        VALUES (#{userId})
+        ON DUPLICATE KEY UPDATE user_id = user_id
+    </insert>
+
+</mapper>

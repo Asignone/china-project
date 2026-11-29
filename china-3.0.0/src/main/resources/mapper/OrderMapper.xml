@@ -1,0 +1,414 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  订单域（W6-4）。
+  并发三件套：selectProductForUpdate + decrementStock 条件扣减；selectOrderForUpdate + updateStatus 源状态谓词；
+  幂等靠 (buyer_user_id, client_request_id) 唯一键 + selectOrderIdByBuyerRequest 回查。
+  金额字段一律 DECIMAL → BigDecimal，不在 SQL 里做四舍五入（由服务层统一 scale）。
+-->
+<mapper namespace="com.zhichi.zhichibackend.module.order.mapper.OrderMapper">
+
+    <!-- ============================ 下单前置读 ============================ -->
+
+    <sql id="productColumns">
+        p.id, p.product_no AS productNo, p.shop_id AS shopId, s.name AS shopName,
+        p.title, p.price, p.inventory, p.stock_mode AS stockMode, p.status,
+        p.size_note AS sizeNote, p.deleted_at AS deletedAt,
+        s.status AS shopStatus, s.deleted_at AS shopDeletedAt,
+        (SELECT pm.object_key FROM product_media pm
+          WHERE pm.product_id = p.id AND pm.media_type = 'image'
+          ORDER BY FIELD(pm.media_role, 'cover', 'gallery'), pm.sort_no, pm.id
+          LIMIT 1) AS coverKey
+    </sql>
+
+    <select id="selectProduct"
+            resultType="com.zhichi.zhichibackend.module.order.mapper.OrderMapper$ProductRow">
+        SELECT <include refid="productColumns"/>
+        FROM product p
+        JOIN shop s ON s.id = p.shop_id
+        WHERE p.id = #{id}
+    </select>
+
+    <select id="selectProductForUpdate"
+            resultType="com.zhichi.zhichibackend.module.order.mapper.OrderMapper$ProductRow">
+        SELECT <include refid="productColumns"/>
+        FROM product p
+        JOIN shop s ON s.id = p.shop_id
+        WHERE p.id = #{id}
+        FOR UPDATE
+    </select>
+
+    <!-- 条件扣减：0 行 = 库存不足 / 非现货，调用方据此 409（不依赖先查后写） -->
+    <update id="decrementStock">
+        UPDATE product
+        SET inventory = inventory - #{quantity}
+        WHERE id = #{productId}
+          AND stock_mode = 'spot'
+          AND inventory &gt;= #{quantity}
+    </update>
+
+    <update id="incrementStock">
+        UPDATE product
+        SET inventory = inventory + #{quantity}
+        WHERE id = #{productId}
+          AND stock_mode = 'spot'
+    </update>
+
+    <select id="selectAddressOwned"
+            resultType="com.zhichi.zhichibackend.module.order.mapper.OrderMapper$AddressRow">
+        SELECT id, user_id AS userId, receiver_name AS receiverName,
+               phone_encrypted AS phoneEncrypted, province, city, district, detail
+        FROM user_address
+        WHERE id = #{id}
+          AND user_id = #{userId}
+          AND deleted_at IS NULL
+    </select>
+
+    <select id="selectUserCouponForUpdate"
+            resultType="com.zhichi.zhichibackend.module.order.mapper.OrderMapper$CouponRow">
+        SELECT id, user_id AS userId, coupon_template_id AS templateId, status,
+               expires_at AS expiresAt
+        FROM user_coupon
+        WHERE id = #{id}
+          AND user_id = #{userId}
+        FOR UPDATE
+    </select>
+
+    <select id="selectCouponTemplate"
+            resultType="com.zhichi.zhichibackend.module.order.mapper.OrderMapper$CouponTemplateRow">
+        SELECT id, coupon_type AS couponType, threshold_amount AS thresholdAmount,
+               discount_value AS discountValue, discount_unit AS discountUnit,
+               max_discount_amount AS maxDiscountAmount, enabled,
+               starts_at AS startsAt, ends_at AS endsAt
+        FROM coupon_template
+        WHERE id = #{id}
+    </select>
+
+    <select id="countRejectedPolicy" resultType="int">
+        SELECT COUNT(*)
+        FROM shop_coupon_policy
+        WHERE shop_id = #{shopId}
+          AND coupon_template_id = #{templateId}
+          AND accepted = 0
+    </select>
+
+    <select id="selectOrderIdByBuyerRequest" resultType="java.lang.Long">
+        SELECT id
+        FROM orders
+        WHERE buyer_user_id = #{userId}
+          AND client_request_id = #{clientRequestId}
+        LIMIT 1
+    </select>
+
+    <!-- ============================ 写入 ============================ -->
+
+    <insert id="insertOrder" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO orders
+            (order_no, client_request_id, buyer_user_id, status, goods_amount,
+             coupon_discount_amount, shipping_fee, payable_amount, paid_amount,
+             refunded_amount, coupon_id, item_count, buyer_note,
+             receiver_name, receiver_phone, receiver_province, receiver_city,
+             receiver_district, receiver_detail, pay_expire_at)
+        VALUES
+            (#{orderNo}, #{clientRequestId}, #{buyerUserId}, #{status}, #{goodsAmount},
+             #{couponDiscountAmount}, #{shippingFee}, #{payableAmount}, #{paidAmount},
+             0, #{couponId,jdbcType=BIGINT}, #{itemCount}, #{buyerNote},
+             #{receiverName}, #{receiverPhone,jdbcType=VARBINARY}, #{receiverProvince},
+             #{receiverCity}, #{receiverDistrict}, #{receiverDetail},
+             #{payExpireAt,jdbcType=TIMESTAMP})
+    </insert>
+
+    <insert id="insertShopOrder" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO shop_orders
+            (shop_order_no, order_id, shop_id, status, goods_amount, discount_amount,
+             shipping_fee, payable_amount, settle_status)
+        VALUES
+            (#{shopOrderNo}, #{orderId}, #{shopId}, #{status}, #{goodsAmount},
+             #{discountAmount}, #{shippingFee}, #{payableAmount}, 'pending')
+    </insert>
+
+    <insert id="insertOrderItem">
+        INSERT INTO order_item
+            (shop_order_id, product_id, product_no_snapshot, title_snapshot,
+             cover_snapshot, shop_name_snapshot, unit_price, quantity, line_amount,
+             product_snapshot)
+        VALUES
+            (#{shopOrderId}, #{productId,jdbcType=BIGINT}, #{productNoSnapshot},
+             #{titleSnapshot}, #{coverSnapshot}, #{shopNameSnapshot}, #{unitPrice},
+             #{quantity}, #{lineAmount}, CAST(#{productSnapshot} AS JSON))
+    </insert>
+
+    <insert id="insertStatusLog">
+        INSERT INTO order_status_log
+            (order_id, shop_order_id, from_status, to_status, actor_type, actor_id, note)
+        VALUES
+            (#{orderId}, #{shopOrderId,jdbcType=BIGINT}, #{fromStatus}, #{toStatus},
+             #{actorType}, #{actorId,jdbcType=BIGINT}, #{note})
+    </insert>
+
+    <!-- 核销：带 status='unused' 谓词，重复核销 0 行（并发下也只会成功一次） -->
+    <update id="markCouponUsed">
+        UPDATE user_coupon
+        SET status = 'used', used_at = CURRENT_TIMESTAMP(3), used_order_id = #{orderId}
+        WHERE id = #{couponId}
+          AND user_id = #{userId}
+          AND status = 'unused'
+    </update>
+
+    <insert id="insertCouponRedemption">
+        INSERT INTO coupon_redemption (user_coupon_id, order_id, discount_amount)
+        VALUES (#{couponId}, #{orderId}, #{discountAmount})
+    </insert>
+
+    <update id="updateStatus">
+        UPDATE orders
+        SET status = #{toStatus}
+        <if test="paidAt != null">, paid_at = #{paidAt}</if>
+        <if test="cancelledAt != null">, cancelled_at = #{cancelledAt}</if>
+        <if test="completedAt != null">, completed_at = #{completedAt}</if>
+        WHERE id = #{orderId}
+          AND status = #{fromStatus}
+    </update>
+
+    <!-- 支付流程专用：只有它能把订单置为 paid（F-06） -->
+    <update id="markPaid">
+        UPDATE orders
+        SET status = 'paid', paid_at = #{paidAt}, paid_amount = #{paidAmount}
+        WHERE id = #{orderId}
+          AND status = 'unpaid'
+    </update>
+
+    <update id="updateShopOrderStatus">
+        UPDATE shop_orders
+        SET status = #{toStatus}
+        <if test="shippedAt != null">, shipped_at = #{shippedAt}</if>
+        <if test="completedAt != null">, completed_at = #{completedAt}</if>
+        WHERE order_id = #{orderId}
+    </update>
+
+    <update id="updateNoteAndSnapshot">
+        UPDATE orders
+        SET buyer_note = #{buyerNote},
+            receiver_name = #{receiverName},
+            receiver_phone = #{receiverPhone,jdbcType=VARBINARY},
+            receiver_province = #{receiverProvince},
+            receiver_city = #{receiverCity},
+            receiver_district = #{receiverDistrict},
+            receiver_detail = #{receiverDetail}
+        WHERE id = #{id}
+          AND status = 'unpaid'
+    </update>
+
+    <!-- ============================ 读（返回体） ============================ -->
+
+    <sql id="orderColumns">
+        id, order_no AS orderNo, client_request_id AS clientRequestId,
+        buyer_user_id AS buyerUserId, status,
+        goods_amount AS goodsAmount, coupon_discount_amount AS couponDiscountAmount,
+        shipping_fee AS shippingFee, payable_amount AS payableAmount,
+        paid_amount AS paidAmount, refunded_amount AS refundedAmount,
+        coupon_id AS couponId, item_count AS itemCount, buyer_note AS buyerNote,
+        receiver_name AS receiverName, receiver_phone AS receiverPhone,
+        receiver_province AS receiverProvince, receiver_city AS receiverCity,
+        receiver_district AS receiverDistrict, receiver_detail AS receiverDetail,
+        pay_expire_at AS payExpireAt, created_at AS createdAt, paid_at AS paidAt,
+        completed_at AS completedAt, cancelled_at AS cancelledAt
+    </sql>
+
+    <select id="selectOrderByNo"
+            resultType="com.zhichi.zhichibackend.module.order.mapper.OrderMapper$OrderRow">
+        SELECT <include refid="orderColumns"/>
+        FROM orders
+        WHERE order_no = #{orderNo}
+    </select>
+
+    <select id="selectOrderById"
+            resultType="com.zhichi.zhichibackend.module.order.mapper.OrderMapper$OrderRow">
+        SELECT <include refid="orderColumns"/>
+        FROM orders
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectOrderForUpdate"
+            resultType="com.zhichi.zhichibackend.module.order.mapper.OrderMapper$OrderRow">
+        SELECT <include refid="orderColumns"/>
+        FROM orders
+        WHERE order_no = #{orderNo}
+        FOR UPDATE
+    </select>
+
+    <select id="selectShopOrders"
+            resultType="com.zhichi.zhichibackend.module.order.mapper.OrderMapper$ShopOrderRow">
+        SELECT so.id, so.shop_order_no AS shopOrderNo, so.order_id AS orderId,
+               so.shop_id AS shopId, s.name AS shopName, so.status,
+               so.goods_amount AS goodsAmount, so.discount_amount AS discountAmount,
+               so.shipping_fee AS shippingFee, so.payable_amount AS payableAmount,
+               so.settle_status AS settleStatus, so.shipped_at AS shippedAt,
+               so.completed_at AS completedAt, so.created_at AS createdAt
+        FROM shop_orders so
+        JOIN shop s ON s.id = so.shop_id
+        WHERE so.order_id = #{orderId}
+        ORDER BY so.id
+    </select>
+
+    <select id="selectItems"
+            resultType="com.zhichi.zhichibackend.module.order.mapper.OrderMapper$ItemRow">
+        SELECT i.id, i.shop_order_id AS shopOrderId, i.product_id AS productId,
+               i.product_no_snapshot AS productNoSnapshot, i.title_snapshot AS titleSnapshot,
+               i.cover_snapshot AS coverSnapshot, i.shop_name_snapshot AS shopNameSnapshot,
+               i.unit_price AS unitPrice, i.quantity, i.line_amount AS lineAmount,
+               i.product_snapshot AS productSnapshot
+        FROM order_item i
+        JOIN shop_orders so ON so.id = i.shop_order_id
+        WHERE so.order_id = #{orderId}
+        ORDER BY i.id
+    </select>
+
+    <select id="selectShopIdsOfOrder" resultType="java.lang.Long">
+        SELECT shop_id FROM shop_orders WHERE order_id = #{orderId}
+    </select>
+
+    <select id="countMemberAmongShops" resultType="int">
+        SELECT COUNT(*)
+        FROM shop_member m
+        JOIN shop_orders so ON so.shop_id = m.shop_id
+        WHERE so.order_id = #{orderId}
+          AND m.user_id = #{userId}
+          AND m.status = 'active'
+    </select>
+
+    <!-- 取消/关单回退券：只回退"被本单占用且仍未使用之外的状态"的那一张 -->
+    <update id="revertCoupon">
+        UPDATE user_coupon
+        SET status = 'unused', used_at = NULL, used_order_id = NULL
+        WHERE used_order_id = #{orderId}
+          AND status = 'used'
+    </update>
+
+    <update id="reverseRedemption">
+        UPDATE coupon_redemption
+        SET reversed_at = CURRENT_TIMESTAMP(3)
+        WHERE order_id = #{orderId}
+          AND reversed_at IS NULL
+    </update>
+
+    <select id="selectStatusLogs"
+            resultType="com.zhichi.zhichibackend.module.order.mapper.OrderMapper$StatusLogRow">
+        SELECT id, order_id AS orderId, shop_order_id AS shopOrderId,
+               from_status AS fromStatus, to_status AS toStatus,
+               actor_type AS actorType, actor_id AS actorId, note, created_at AS createdAt
+        FROM order_status_log
+        WHERE order_id = #{orderId}
+        ORDER BY id
+    </select>
+
+    <!-- ============================ 列表（P0-1 读侧） ============================ -->
+
+    <sql id="listStatusFilter">
+        <if test="status != null">
+            AND o.status = #{status}
+        </if>
+    </sql>
+
+    <select id="selectForBuyer"
+            resultType="com.zhichi.zhichibackend.module.order.mapper.OrderMapper$OrderRow">
+        SELECT <include refid="orderColumns"/>
+        FROM orders o
+        WHERE o.buyer_user_id = #{userId}
+        <include refid="listStatusFilter"/>
+        ORDER BY o.created_at DESC, o.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countForBuyer" resultType="long">
+        SELECT COUNT(*)
+        FROM orders o
+        WHERE o.buyer_user_id = #{userId}
+        <include refid="listStatusFilter"/>
+    </select>
+
+    <!-- 卖家：存在「我是有效成员的店铺」的子单即命中；EXISTS 不会放大行数 -->
+    <select id="selectForSeller"
+            resultType="com.zhichi.zhichibackend.module.order.mapper.OrderMapper$OrderRow">
+        SELECT <include refid="orderColumns"/>
+        FROM orders o
+        WHERE EXISTS (
+            SELECT 1
+            FROM shop_orders so
+            JOIN shop_member m ON m.shop_id = so.shop_id
+            WHERE so.order_id = o.id
+              AND m.user_id = #{userId}
+              AND m.status = 'active'
+        )
+        <include refid="listStatusFilter"/>
+        ORDER BY o.created_at DESC, o.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countForSeller" resultType="long">
+        SELECT COUNT(*)
+        FROM orders o
+        WHERE EXISTS (
+            SELECT 1
+            FROM shop_orders so
+            JOIN shop_member m ON m.shop_id = so.shop_id
+            WHERE so.order_id = o.id
+              AND m.user_id = #{userId}
+              AND m.status = 'active'
+        )
+        <include refid="listStatusFilter"/>
+    </select>
+
+    <select id="selectAll"
+            resultType="com.zhichi.zhichibackend.module.order.mapper.OrderMapper$OrderRow">
+        SELECT <include refid="orderColumns"/>
+        FROM orders o
+        WHERE 1 = 1
+        <include refid="listStatusFilter"/>
+        ORDER BY o.created_at DESC, o.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(*)
+        FROM orders o
+        WHERE 1 = 1
+        <include refid="listStatusFilter"/>
+    </select>
+
+    <!-- 批量明细：一次查回，服务层按 orderId 分组，避免 N+1 -->
+    <select id="selectItemsByOrderIds"
+            resultType="com.zhichi.zhichibackend.module.order.mapper.OrderMapper$ItemRow">
+        SELECT i.id, i.shop_order_id AS shopOrderId, so.order_id AS orderId,
+               i.product_id AS productId, i.product_no_snapshot AS productNoSnapshot,
+               i.title_snapshot AS titleSnapshot, i.cover_snapshot AS coverSnapshot,
+               i.shop_name_snapshot AS shopNameSnapshot, i.unit_price AS unitPrice,
+               i.quantity, i.line_amount AS lineAmount, i.product_snapshot AS productSnapshot
+        FROM order_item i
+        JOIN shop_orders so ON so.id = i.shop_order_id
+        WHERE so.order_id IN
+        <foreach collection="orderIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        ORDER BY i.id
+    </select>
+
+    <select id="selectShopOrdersByOrderIds"
+            resultType="com.zhichi.zhichibackend.module.order.mapper.OrderMapper$ShopOrderRow">
+        SELECT so.id, so.shop_order_no AS shopOrderNo, so.order_id AS orderId,
+               so.shop_id AS shopId, s.name AS shopName, so.status,
+               so.goods_amount AS goodsAmount, so.discount_amount AS discountAmount,
+               so.shipping_fee AS shippingFee, so.payable_amount AS payableAmount,
+               so.settle_status AS settleStatus, so.shipped_at AS shippedAt,
+               so.completed_at AS completedAt, so.created_at AS createdAt
+        FROM shop_orders so
+        JOIN shop s ON s.id = so.shop_id
+        WHERE so.order_id IN
+        <foreach collection="orderIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        ORDER BY so.id
+    </select>
+
+</mapper>

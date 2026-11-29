@@ -1,0 +1,59 @@
+<!-- pages/finance/finance.wxml — 只展示真实可算的资金数据 -->
+<view class="page">
+
+  <!-- 区间 -->
+  <view class="range">
+    <view class="r {{range === item.k ? 'on' : ''}}" wx:for="{{ranges}}" wx:key="k"
+          data-k="{{item.k}}" bindtap="switchRange">{{item.n}}</view>
+    <text class="export" bindtap="exportBill">导出账单</text>
+  </view>
+
+  <!-- 营收主卡（真实订单聚合） -->
+  <view class="hero card">
+    <view class="hero-k">{{main.label}}</view>
+    <view class="hero-v">{{main.revenue}}</view>
+    <view class="hero-row">
+      <view class="hr"><text class="hr-n">{{main.orders}}</text><text class="hr-l">成交订单</text></view>
+      <view class="hr"><text class="hr-n">{{main.avg}}</text><text class="hr-l">客单价</text></view>
+    </view>
+  </view>
+
+  <!-- 平台财务概览 -->
+  <view class="kpi-grid">
+    <view class="kpi card"><view class="kpi-v">{{main.totalGmv}}</view><view class="kpi-k">平台累计成交额</view></view>
+    <view class="kpi card"><view class="kpi-v na">未接入</view><view class="kpi-k">已结算金额</view></view>
+    <view class="kpi card"><view class="kpi-v na">未接入</view><view class="kpi-k">待结算金额</view></view>
+    <view class="kpi card"><view class="kpi-v na">—</view><view class="kpi-k">结算周期</view></view>
+  </view>
+
+  <!-- 商家结算：无接口，只说明 -->
+  <view class="panel card">
+    <view class="ph">商家结算</view>
+    <view class="tip-line">
+      结算单、分账比例、打款状态需要「结算与分账接口」，当前后端未提供。
+      此页不展示任何结算金额，避免把估算当成应付账款。
+    </view>
+    <view class="stl-btn wide" bindtap="settle">了解为什么不能结算</view>
+  </view>
+
+  <!-- 财务流水：来自真实已支付订单 -->
+  <view class="panel card">
+    <view class="ph">成交流水（已支付订单）</view>
+    <view class="flow" wx:for="{{flows}}" wx:key="n">
+      <view class="fl-l">
+        <view class="fl-t">{{item.t}}</view>
+        <view class="fl-n">{{item.n}}</view>
+        <view class="fl-at">{{item.at}}</view>
+      </view>
+      <text class="fl-v {{item.type}}">{{item.v}}</text>
+    </view>
+    <view class="tip-line" wx:if="{{emptyFlow}}">当前区间没有已支付订单。</view>
+  </view>
+
+  <view class="foot-acts">
+    <button class="btn-outline f-btn" bindtap="exportBill">导出对账单</button>
+    <button class="btn-primary f-btn" bindtap="withdraw">账户提现</button>
+  </view>
+
+  <view class="tip-line">对账导出与提现均未接入，点击只会说明原因，不会产生任何资金动作。</view>
+</view>

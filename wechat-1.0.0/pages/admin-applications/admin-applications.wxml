@@ -1,0 +1,63 @@
+<!-- pages/admin-applications/admin-applications.wxml — 平台 · 入驻申请审核 -->
+<view class="page">
+  <view class="tabs">
+    <view class="tab {{status === item.key ? 'on' : ''}}" wx:for="{{tabs}}" wx:key="key"
+          data-k="{{item.key}}" bindtap="switchTab">{{item.label}}</view>
+  </view>
+
+  <view class="search">
+    <input class="search-in" placeholder="申请单号 / 店铺名 / 联系人" value="{{keyword}}"
+           bindinput="onSearchInput" bindconfirm="onSearch" />
+    <text class="search-btn" bindtap="onSearch">搜索</text>
+    <text class="search-clear" wx:if="{{keyword}}" bindtap="clearSearch">清除</text>
+  </view>
+
+  <view class="empty" wx:if="{{!loading && errorText}}">
+    <view class="empty-t">加载失败</view>
+    <view class="empty-s">{{errorText}}</view>
+    <button class="btn-primary" bindtap="refresh">重试</button>
+  </view>
+
+  <view class="empty" wx:elif="{{!loading && list.length === 0}}">
+    <view class="empty-t">暂无相关申请</view>
+    <view class="empty-s">{{status === 'pending' ? '商家提交入驻申请后会出现在这里' : ''}}</view>
+  </view>
+
+  <view class="card app-card" wx:for="{{list}}" wx:key="applyNo">
+    <view class="ac-head">
+      <text class="ac-no" bindtap="copyNo" data-no="{{item.applyNo}}">单号 {{item.applyNo}}</text>
+      <text class="ac-status st-{{item.status}}">{{item._statusText}}</text>
+    </view>
+    <view class="ac-row"><text class="ac-l">店铺名称</text><text class="ac-v">{{item.shopName}}</text></view>
+    <view class="ac-row"><text class="ac-l">入驻类型</text><text class="ac-v">{{item._entityText}}</text></view>
+    <view class="ac-row"><text class="ac-l">联系人</text><text class="ac-v">{{item.contactName}} · {{item.contactPhone}}</text></view>
+    <view class="ac-row" wx:if="{{item.intro}}"><text class="ac-l">简介</text><text class="ac-v">{{item.intro}}</text></view>
+    <view class="ac-row" wx:if="{{item.licenseNo}}"><text class="ac-l">营业执照号</text><text class="ac-v">{{item.licenseNo}}</text></view>
+    <view class="ac-row"><text class="ac-l">提交时间</text><text class="ac-v">{{item._submittedAtText}}</text></view>
+    <view class="ac-row" wx:if="{{item.reviewNote}}"><text class="ac-l">审批意见</text><text class="ac-v">{{item.reviewNote}}</text></view>
+    <view class="ac-actions" wx:if="{{item._canDecide}}">
+      <button class="btn-outline ac-btn" data-no="{{item.applyNo}}" bindtap="openDecide">驳回</button>
+      <button class="btn-primary ac-btn" data-no="{{item.applyNo}}" bindtap="openDecide">通过</button>
+    </view>
+  </view>
+
+  <view class="load-more" wx:if="{{hasMore}}" bindtap="loadMore">{{loading ? '加载中…' : '加载更多'}}</view>
+</view>
+
+<!-- 审批面板 -->
+<view class="mask" wx:if="{{decidePanel}}" bindtap="closeDecide">
+  <view class="panel" catchtap="noop">
+    <view class="panel-title">审批入驻申请</view>
+    <view class="panel-sub">{{deciding.shopName}}</view>
+    <view class="seg">
+      <view class="seg-item {{decision === 'approved' ? 'on' : ''}}" data-d="approved" bindtap="pickDecision">通过</view>
+      <view class="seg-item {{decision === 'rejected' ? 'on' : ''}}" data-d="rejected" bindtap="pickDecision">驳回</view>
+    </view>
+    <textarea class="panel-ta" placeholder="审批意见（驳回时必填）" value="{{note}}" bindinput="onNoteInput" />
+    <view class="panel-err" wx:if="{{noteError}}">{{noteError}}</view>
+    <view class="panel-actions">
+      <button class="btn-outline" bindtap="closeDecide">取消</button>
+      <button class="btn-primary" bindtap="confirmDecide">确认</button>
+    </view>
+  </view>
+</view>

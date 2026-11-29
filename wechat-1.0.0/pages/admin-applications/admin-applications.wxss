@@ -1,0 +1,48 @@
+/* pages/admin-applications/admin-applications.wxss — 平台 · 入驻申请审核 */
+.page { padding: 20rpx 24rpx 120rpx; }
+
+.tabs { white-space: nowrap; margin-bottom: 16rpx; }
+.tab { display: inline-block; padding: 12rpx 26rpx; margin-right: 14rpx; font-size: 25rpx; color: #8B7E70; background: #F6EFE6; border-radius: 999rpx; }
+.tab.on { color: #FFFCF7; background: #B06550; font-weight: 600; }
+
+.search { display: flex; align-items: center; padding: 14rpx 20rpx; margin-bottom: 16rpx; }
+.search-in { flex: 1; font-size: 26rpx; color: #3B322B; }
+.search-btn { font-size: 25rpx; color: #B06550; padding-left: 18rpx; }
+.search-clear { font-size: 24rpx; color: #C8BAA9; padding-left: 16rpx; }
+
+.empty { display: flex; flex-direction: column; align-items: center; padding: 100rpx 40rpx; }
+.empty-t { margin-top: 18rpx; font-size: 27rpx; color: #6B5E52; font-weight: 600; }
+.empty-s { margin-top: 10rpx; font-size: 22rpx; color: #A99B8C; text-align: center; line-height: 1.6; }
+
+.app-card { padding: 24rpx; margin-bottom: 20rpx; }
+.ac-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14rpx; }
+.ac-no { font-size: 23rpx; color: #A99B8C; }
+.ac-status { font-size: 22rpx; padding: 4rpx 16rpx; border-radius: 999rpx; }
+.st-pending { color: #B06550; background: #FDF1E9; }
+.st-approved { color: #3E7A54; background: #EAF3EC; }
+.st-rejected { color: #C0392B; background: #FBEAE7; }
+.st-withdrawn { color: #8B7E70; background: #F1ECE5; }
+
+.ac-row { display: flex; margin-bottom: 10rpx; font-size: 25rpx; line-height: 1.5; }
+.ac-l { flex: none; width: 150rpx; color: #A99B8C; }
+.ac-v { flex: 1; color: #3B322B; word-break: break-all; }
+
+.ac-actions { display: flex; justify-content: flex-end; margin-top: 16rpx; }
+.ac-btn { font-size: 24rpx; margin-left: 16rpx; padding: 8rpx 34rpx; }
+
+.load-more { text-align: center; padding: 24rpx; font-size: 24rpx; color: #A99B8C; }
+
+/* 审批面板 */
+.mask { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 100; display: flex; align-items: center; justify-content: center; }
+.panel { width: 82%; background: #FFFCF7; border-radius: 20rpx; padding: 34rpx 30rpx; }
+.panel-title { font-size: 30rpx; font-weight: 700; color: #3B322B; }
+.panel-sub { margin-top: 8rpx; font-size: 24rpx; color: #A99B8C; }
+.seg { display: flex; margin: 24rpx 0; }
+.seg-item { flex: 1; text-align: center; padding: 16rpx 0; font-size: 26rpx; color: #8B7E70; background: #F6EFE6; }
+.seg-item:first-child { border-radius: 12rpx 0 0 12rpx; }
+.seg-item:last-child { border-radius: 0 12rpx 12rpx 0; }
+.seg-item.on { color: #FFFCF7; background: #B06550; }
+.panel-ta { width: 100%; height: 140rpx; font-size: 25rpx; color: #3B322B; padding: 16rpx; box-sizing: border-box; background: #FBF6EF; border-radius: 12rpx; }
+.panel-err { margin-top: 10rpx; font-size: 22rpx; color: #C0392B; }
+.panel-actions { display: flex; justify-content: flex-end; margin-top: 24rpx; }
+.panel-actions button { font-size: 25rpx; margin-left: 16rpx; }

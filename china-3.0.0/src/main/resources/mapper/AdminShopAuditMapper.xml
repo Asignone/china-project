@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.admin.mapper.AdminShopAuditMapper">
+
+    <!--
+      管理端店铺队列的公共筛选条件（与 countShops 保持同一份口径，避免"总数与列表对不上"）。
+      status / keyword / isTest 全部可空；LIKE 参数化，不使用 ${}。
+    -->
+    <sql id="shopWhere">
+        <where>
+            <if test="status != null">
+                AND s.status = #{status}
+            </if>
+            <if test="isTest != null">
+                AND s.is_test = #{isTest}
+            </if>
+            <if test="keyword != null">
+                AND (s.name LIKE CONCAT('%', #{keyword}, '%')
+                     OR s.shop_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR u.nickname LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </sql>
+
+    <select id="countShops" resultType="long">
+        SELECT COUNT(*)
+        FROM shop s
+        LEFT JOIN user_account u ON u.id = s.owner_user_id
+        <include refid="shopWhere"/>
+    </select>
+
+    <!-- 管理端店铺列表与单店共用同一份列口径，避免"列表和详情字段不一致" -->
+    <sql id="shopColumns">
+        s.id,
+        s.shop_no,
+        s.name,
+        s.entity_type,
+        s.status,
+        s.level_code,
+        s.city,
+        s.founded_year,
+        s.is_test,
+        s.owner_user_id,
+        u.user_no  AS owner_user_no,
+        u.nickname AS owner_nickname,
+        (SELECT COUNT(*) FROM product p
+          WHERE p.shop_id = s.id AND p.deleted_at IS NULL) AS product_count,
+        (SELECT COUNT(*) FROM shop_qualification_document q
+          WHERE q.shop_id = s.id AND q.review_status = 'pending') AS pending_qualifications,
+        s.created_at
+    </sql>
+
+    <!--
+      管理端店铺列表：含 is_test 测试店与全部状态（C 端只认 active + 非测试店，口径不同）。
+      作品数与待审资质数用相关子查询一次带回，避免列表页对每家店再查两次。
+      排序：待审 → 正常 → 暂停 → 关闭，同状态内新建的在前。
+    -->
+    <select id="selectShops"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminShopAuditMapper$ShopAdminRow">
+        SELECT
+        <include refid="shopColumns"/>
+        FROM shop s
+        LEFT JOIN user_account u ON u.id = s.owner_user_id
+        <include refid="shopWhere"/>
+        ORDER BY CASE s.status
+                     WHEN 'pending' THEN 0
+                     WHEN 'active' THEN 1
+                     WHEN 'suspended' THEN 2
+                     ELSE 3
+                 END,
+                 s.created_at DESC,
+                 s.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 单店（管理端视角）：改状态后回完整对象，也用于资质页的存在性判定 -->
+    <select id="selectShop"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminShopAuditMapper$ShopAdminRow">
+        SELECT
+        <include refid="shopColumns"/>
+        FROM shop s
+        LEFT JOIN user_account u ON u.id = s.owner_user_id
+        WHERE s.id = #{shopId}
+    </select>
+
+    <!-- 状态变更前锁行：并发改状态在此串行化 -->
+    <select id="selectShopForUpdate"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminShopAuditMapper$ShopStatusRow">
+        SELECT id, shop_no, name, status, is_test, owner_user_id
+        FROM shop
+        WHERE id = #{shopId}
+        FOR UPDATE
+    </select>
+
+    <!--
+      带源状态谓词：即使行锁被绕过，也不可能把"已被别人改过"的状态覆盖掉。
+      同时排除软删店铺（deleted_at 非空 = 已不存在，不允许再改状态）。
+    -->
+    <update id="updateShopStatus">
+        UPDATE shop
+        SET status = #{to},
+            updated_at = CURRENT_TIMESTAMP(3)
+        WHERE id = #{shopId}
+          AND status = #{from}
+          AND deleted_at IS NULL
+    </update>
+
+    <!--
+      店铺审核流水：action 取值必须落在列注释允许的集合内
+      （approve / reject / suspend / resume / annual_review），不擅自新增动作名。
+    -->
+    <insert id="insertShopAuditLog">
+        INSERT INTO shop_audit_log
+            (shop_id, actor_user_id, action, from_status, to_status, note, created_at)
+        VALUES
+            (#{shopId}, #{actorUserId}, #{action}, #{fromStatus}, #{toStatus}, #{note}, CURRENT_TIMESTAMP(3))
+    </insert>
+
+    <select id="selectQualifications"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminShopAuditMapper$QualificationRow">
+        SELECT id,
+               shop_id,
+               document_type,
+               object_key,
+               document_no,
+               valid_until,
+               review_status,
+               reviewed_by,
+               reviewed_at,
+               review_note,
+               created_at
+        FROM shop_qualification_document
+        WHERE shop_id = #{shopId}
+        ORDER BY FIELD(review_status, 'pending', 'rejected', 'passed'), id DESC
+    </select>
+
+    <!-- 归属在 SQL 层再绑一次 shop_id：docId 属于别的店时查不到 → 上层 404 -->
+    <select id="selectQualificationForUpdate"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminShopAuditMapper$QualificationRow">
+        SELECT id,
+               shop_id,
+               document_type,
+               object_key,
+               document_no,
+               valid_until,
+               review_status,
+               reviewed_by,
+               reviewed_at,
+               review_note,
+               created_at
+        FROM shop_qualification_document
+        WHERE id = #{docId}
+          AND shop_id = #{shopId}
+        FOR UPDATE
+    </select>
+
+    <!-- 带源状态谓词：只有 pending 的资质能被审，重复审核影响 0 行 → 409 -->
+    <update id="updateQualificationReview">
+        UPDATE shop_qualification_document
+        SET review_status = #{reviewStatus},
+            reviewed_by = #{reviewedBy},
+            reviewed_at = CURRENT_TIMESTAMP(3),
+            review_note = #{note}
+        WHERE id = #{docId}
+          AND review_status = 'pending'
+    </update>
+
+</mapper>

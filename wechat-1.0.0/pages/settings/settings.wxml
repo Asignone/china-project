@@ -1,0 +1,105 @@
+<!-- pages/settings/settings.wxml -->
+<view class="page">
+
+  <!-- 账号与资料 -->
+  <view class="sec-title">账号</view>
+  <view class="panel card">
+    <view class="row" bindtap="editProfile">
+      <view class="l-ico">👤</view>
+      <text class="l-t">个人资料</text>
+      <text class="l-v">头像 / 昵称 / 地址</text>
+      <text class="arrow">›</text>
+    </view>
+    <view class="row" bindtap="privacy">
+      <view class="l-ico">🛡️</view>
+      <text class="l-t">隐私设置</text>
+      <text class="arrow">›</text>
+    </view>
+  </view>
+
+  <!-- 消息通知 -->
+  <view class="sec-title">消息通知</view>
+  <view class="panel card">
+    <view class="row">
+      <view class="l-ico">🆕</view>
+      <view class="col-t">
+        <text class="l-t">上新提醒</text>
+        <text class="l-s">关注匠人发布新作时通知</text>
+      </view>
+      <switch class="sw" checked="{{s.notifNew}}" color="#B06550" data-k="notifNew" bindchange="onSwitch" />
+    </view>
+    <view class="row">
+      <view class="l-ico">🚚</view>
+      <view class="col-t">
+        <text class="l-t">订单动态</text>
+        <text class="l-s">发货 / 物流 / 收货进度</text>
+      </view>
+      <switch class="sw" checked="{{s.notifOrder}}" color="#B06550" data-k="notifOrder" bindchange="onSwitch" />
+    </view>
+    <view class="row">
+      <view class="l-ico">🎁</view>
+      <view class="col-t">
+        <text class="l-t">活动优惠</text>
+        <text class="l-s">限时活动与匠人上新</text>
+      </view>
+      <switch class="sw" checked="{{s.notifPromo}}" color="#B06550" data-k="notifPromo" bindchange="onSwitch" />
+    </view>
+    <view class="row">
+      <view class="l-ico">💬</view>
+      <view class="col-t">
+        <text class="l-t">社区消息</text>
+        <text class="l-s">评价回复与私信</text>
+      </view>
+      <switch class="sw" checked="{{s.notifCommunity}}" color="#B06550" data-k="notifCommunity" bindchange="onSwitch" />
+    </view>
+  </view>
+
+  <!-- 开发自检：仅开发版 / 体验版可见（只读，不含数据源与地址切换） -->
+  <block wx:if="{{showDebug}}">
+    <view class="sec-title">开发自检</view>
+    <view class="panel card">
+      <view class="dev-box">
+        <view class="dev-head">
+          <text class="dev-k">接口地址</text>
+          <text class="dev-v">真实后端</text>
+        </view>
+        <text class="dev-addr">{{envInfo.apiBase}}</text>
+      </view>
+      <view class="row" bindtap="openDebug">
+        <view class="l-ico">🛠️</view>
+        <view class="col-t">
+          <text class="l-t">环境自检</text>
+          <text class="l-s">接口地址 / 连通性检测</text>
+        </view>
+        <text class="arrow">›</text>
+      </view>
+    </view>
+  </block>
+
+  <!-- 通用 -->
+  <view class="sec-title">通用</view>
+  <view class="panel card">
+    <view class="row" bindtap="clearCache">
+      <view class="l-ico">🧹</view>
+      <text class="l-t">清理缓存</text>
+      <text class="l-v">{{cacheSize}}</text>
+      <text class="arrow">›</text>
+    </view>
+    <view class="row" bindtap="about">
+      <view class="l-ico">ℹ️</view>
+      <text class="l-t">关于执瓷</text>
+      <text class="l-v">v1.0.0</text>
+      <text class="arrow">›</text>
+    </view>
+    <view class="row" bindtap="agreement">
+      <view class="l-ico">📜</view>
+      <text class="l-t">用户协议与隐私政策</text>
+      <text class="arrow">›</text>
+    </view>
+  </view>
+
+  <!-- 退出登录 -->
+  <button class="logout" bindtap="logout">退出登录</button>
+
+  <view class="ver">执瓷 · 温暖陶土 · 手工质感 · 简洁优雅</view>
+</view>

@@ -1,0 +1,175 @@
+/* pages/shop/shop.wxss — 商家店铺页 */
+.page { padding: 0 24rpx 60rpx; }
+
+/* ============ 自定义导航（最顶端：分享/留言/收藏） ============ */
+.nav { margin: 0 -24rpx; background: linear-gradient(180deg, #F6EEE2, #F8F2E9); }
+.nav-bar { display: flex; align-items: center; height: 88rpx; padding: 0 20rpx; }
+.nav-back {
+  width: 60rpx; height: 60rpx; border-radius: 50%; background: #FFFCF7;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 44rpx; color: #6B5E52; line-height: 1; padding-bottom: 6rpx; box-sizing: border-box;
+  box-shadow: 0 4rpx 12rpx rgba(140,74,56,.10);
+}
+.nav-title {
+  margin-left: 16rpx; font-size: 30rpx; font-weight: 700; color: #3B322B;
+  font-family: 'STKaiti','KaiTi',serif; letter-spacing: 1rpx;
+  max-width: 300rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.nav-acts { margin-left: auto; display: flex; align-items: center; }
+.nav-act {
+  position: relative; width: 64rpx; height: 64rpx; margin-left: 8rpx; padding: 0;
+  border-radius: 50%; background: #FFFCF7; color: #8A6A52;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30rpx; line-height: 1; box-shadow: 0 4rpx 12rpx rgba(140,74,56,.10);
+}
+.nav-act::after { border: none; }
+.nav-act.on { color: #E05252; background: #FDECEC; }
+.act-dot {
+  position: absolute; top: -4rpx; right: -4rpx; min-width: 26rpx; height: 26rpx;
+  background: #C0392B; color: #fff; font-size: 16rpx; border-radius: 999rpx;
+  display: flex; align-items: center; justify-content: center; padding: 0 5rpx; line-height: 1;
+}
+
+/* ============ 店铺头 ============ */
+.shop-head { margin-top: 8rpx; overflow: hidden; padding-bottom: 24rpx; }
+.sh-cover { height: 132rpx; }
+.sh-main { display: flex; align-items: flex-start; padding: 0 24rpx; margin-top: -52rpx; }
+.sh-av {
+  width: 120rpx; height: 120rpx; border-radius: 30rpx; flex: none;
+  border: 6rpx solid #FFFCF7; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center;
+  color: #FFFCF7; font-size: 46rpx; font-weight: 700;
+  font-family: 'STKaiti','KaiTi',serif;
+  box-shadow: 0 10rpx 24rpx rgba(140,74,56,.22);
+}
+.sh-info { flex: 1; margin-left: 20rpx; padding-top: 56rpx; min-width: 0; }
+.sh-name { font-size: 34rpx; font-weight: 700; color: #3B322B; letter-spacing: 1rpx; }
+.sh-sub { font-size: 22rpx; color: #9A8B7C; margin-top: 6rpx; }
+.sh-tags { display: flex; flex-wrap: wrap; align-items: center; margin-top: 10rpx; }
+.sh-lvl { font-size: 20rpx; padding: 2rpx 12rpx; border-radius: 8rpx; margin-right: 10rpx; }
+.sh-lvl.cert { background: #EAF1E8; color: #6E8B5E; }
+.sh-lvl.premium { background: #E7EEF5; color: #4E7499; }
+.sh-lvl.master { background: #F6E8C8; color: #A67B22; }
+.sh-tag {
+  font-size: 20rpx; color: #8A6A52; background: #F6EEE4;
+  padding: 2rpx 12rpx; border-radius: 8rpx; margin-right: 10rpx;
+}
+.sh-follow {
+  flex: none; margin-top: 62rpx; padding: 10rpx 26rpx; border-radius: 999rpx;
+  font-size: 24rpx; color: #FFFCF7; font-weight: 600;
+  background: linear-gradient(135deg, #C87B5A, #B06550);
+  box-shadow: 0 8rpx 18rpx rgba(176,101,80,.26);
+}
+.sh-follow.on { background: #F2E7DC; color: #8A6A52; box-shadow: none; }
+.sh-nums { display: flex; margin: 26rpx 24rpx 0; padding: 20rpx 0; border-top: 1rpx solid #F1E5D6; }
+.sh-num { flex: 1; text-align: center; display: flex; flex-direction: column; }
+.sh-num .n { font-size: 32rpx; font-weight: 700; color: #B06550; }
+.sh-num .l { font-size: 20rpx; color: #A99B8C; margin-top: 4rpx; }
+.sh-cert {
+  margin: 0 24rpx; font-size: 21rpx; color: #8A6A52; text-align: center;
+  background: #FBF4EA; border-radius: 12rpx; padding: 12rpx 0;
+}
+
+/* ============ 通用面板 ============ */
+.panel { padding: 26rpx 24rpx; margin-top: 20rpx; }
+.ph { display: flex; align-items: center; font-size: 28rpx; font-weight: 700; color: #3B322B; margin-bottom: 18rpx; }
+.ph-t { font-size: 28rpx; font-weight: 700; color: #3B322B; }
+.ph-more { margin-left: auto; font-size: 24rpx; color: #B06550; font-weight: 400; }
+
+/* ============ 简介 ============ */
+.intro { font-size: 26rpx; color: #6B5E52; line-height: 1.75; }
+.intro-tags { display: flex; flex-wrap: wrap; margin-top: 14rpx; }
+.itag {
+  font-size: 22rpx; color: #B06550; background: #FBF1E9;
+  padding: 4rpx 16rpx; border-radius: 999rpx; margin: 0 12rpx 10rpx 0;
+}
+
+/* ============ 店铺短视频 ============ */
+.sv-wrap { position: relative; margin-top: 18rpx; border-radius: 20rpx; overflow: hidden; background: #3B322B; }
+.sv { width: 100%; height: 340rpx; display: block; }
+.sv-poster { position: relative; width: 100%; height: 340rpx; overflow: hidden; }
+.sv-img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .82; }
+.sv-mask { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(59,50,43,.10) 40%, rgba(59,50,43,.72)); }
+.sv-play {
+  position: absolute; left: 50%; top: 42%; transform: translate(-50%,-50%);
+  width: 100rpx; height: 100rpx; border-radius: 50%;
+  background: rgba(255,252,247,.92); color: #B06550;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 36rpx; padding-left: 8rpx; box-sizing: border-box;
+  box-shadow: 0 10rpx 30rpx rgba(0,0,0,.25);
+}
+.sv-meta { position: absolute; left: 24rpx; right: 24rpx; bottom: 22rpx; display: flex; align-items: center; }
+.sv-meta-cover { position: absolute; left: 24rpx; bottom: 22rpx; }
+.sv-t { color: #FFFCF7; font-size: 26rpx; font-weight: 600; letter-spacing: 1rpx; }
+.sv-d { margin-left: auto; color: rgba(255,252,247,.85); font-size: 20rpx; background: rgba(59,50,43,.45); padding: 2rpx 12rpx; border-radius: 6rpx; }
+.sv-toggle {
+  position: absolute; right: 22rpx; bottom: 78rpx;
+  width: 60rpx; height: 60rpx; border-radius: 50%;
+  background: rgba(59,50,43,.5); border: 1rpx solid rgba(255,252,247,.5);
+  color: #FFFCF7; font-size: 22rpx;
+  display: flex; align-items: center; justify-content: center;
+}
+.sv-hint { font-size: 20rpx; color: #B7A897; margin-top: 12rpx; text-align: center; }
+
+/* ============ 产品搜索 ============ */
+.sbar { margin-top: 22rpx; }
+.sbox {
+  display: flex; align-items: center; height: 72rpx;
+  background: #FFFCF7; border-radius: 999rpx; padding: 0 26rpx;
+  box-shadow: inset 0 0 0 1rpx #EADDCB;
+}
+.s-ico { font-size: 34rpx; color: #B06550; margin-right: 10rpx; }
+.s-in { flex: 1; font-size: 26rpx; color: #3B322B; }
+.s-clear {
+  width: 40rpx; height: 40rpx; border-radius: 50%; background: #EFE3D5; color: #8A6A52;
+  display: flex; align-items: center; justify-content: center; font-size: 28rpx; line-height: 1;
+}
+
+/* ============ 作品列表 ============ */
+.w-head { display: flex; align-items: baseline; margin: 28rpx 4rpx 18rpx; }
+.w-t { font-size: 30rpx; font-weight: 700; color: #3B322B; }
+.w-c { margin-left: auto; font-size: 22rpx; color: #A99B8C; }
+.grid { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.cell { width: 48.4%; margin-bottom: 22rpx; }
+.empty { display: flex; flex-direction: column; align-items: center; padding: 60rpx 0; }
+.empty-ico { font-size: 80rpx; opacity: .45; }
+.empty-t { color: #A99B8C; margin-top: 16rpx; font-size: 26rpx; }
+
+/* ============ 留言板 ============ */
+.msg-send { display: flex; align-items: center; margin-bottom: 22rpx; }
+.msg-in {
+  flex: 1; height: 72rpx; background: #F8F1E7; border-radius: 999rpx;
+  padding: 0 26rpx; font-size: 26rpx; color: #3B322B;
+}
+.msg-btn {
+  margin-left: 14rpx; padding: 0 32rpx; height: 72rpx; border-radius: 999rpx;
+  display: flex; align-items: center; color: #FFFCF7; font-size: 26rpx; font-weight: 600;
+  background: linear-gradient(135deg, #C87B5A, #B06550);
+  box-shadow: 0 8rpx 18rpx rgba(176,101,80,.24);
+}
+.msg { display: flex; padding: 18rpx 0; border-top: 1rpx solid #F4EADF; }
+.msg-av {
+  width: 64rpx; height: 64rpx; border-radius: 50%; flex: none;
+  background: #EFE3D5; color: #8A6A52; font-size: 26rpx;
+  display: flex; align-items: center; justify-content: center;
+}
+.msg-av.mine { background: #F6DCCB; color: #B06550; }
+.msg-body { flex: 1; margin-left: 18rpx; }
+.msg-user { font-size: 24rpx; color: #6B5E52; font-weight: 600; }
+.msg-at { margin-left: 14rpx; font-size: 20rpx; color: #BDB0A2; font-weight: 400; }
+.msg-text { font-size: 26rpx; color: #3B322B; margin-top: 6rpx; line-height: 1.6; }
+
+.foot { text-align: center; color: #C9BCAE; font-size: 22rpx; margin: 34rpx 0 10rpx; letter-spacing: 2rpx; }
+
+/* ---------- 新增：顶部（已取消店铺名，用占位撑开） ---------- */
+.nav-spacer { flex: 1; }
+
+/* ---------- 新增：商家自定义封面 / 头像 ---------- */
+.sh-cover { position: relative; overflow: hidden; }
+.sh-cover-img { width: 100%; height: 100%; }
+.sh-av { position: relative; overflow: hidden; }
+.sh-av-img { width: 100%; height: 100%; }
+
+/* ---------- 新增：商家自主上传的店铺介绍图片 ---------- */
+.intro-imgs { display: flex; flex-wrap: wrap; margin-top: 16rpx; }
+.intro-imgs .ii { width: 218rpx; height: 218rpx; border-radius: 12rpx; margin: 0 12rpx 12rpx 0; background: #F6F0E6; }

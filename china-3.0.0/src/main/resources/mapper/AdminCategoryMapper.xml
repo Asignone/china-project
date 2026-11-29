@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.admin.mapper.AdminCategoryMapper">
+
+    <sql id="categoryColumns">
+        c.id, c.category_code, c.parent_id, c.category_type, c.name, c.sort_no, c.enabled,
+        c.description, c.icon, c.created_at, c.updated_at,
+        (SELECT COUNT(*) FROM catalog_category ch WHERE ch.parent_id = c.id) AS child_count,
+        (
+            (SELECT COUNT(*) FROM product p
+              WHERE p.scene_id = c.id OR p.craft_id = c.id
+                 OR p.craft_sub_id = c.id OR p.region_id = c.id)
+          + (SELECT COUNT(*) FROM product_vessel pv WHERE pv.category_id = c.id)
+          + (SELECT COUNT(*) FROM shop s WHERE s.region_id = c.id)
+          + (SELECT COUNT(*) FROM shop_application_scene sas WHERE sas.scene_category_id = c.id)
+        ) AS ref_count
+    </sql>
+
+    <select id="selectAll"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminCategoryMapper$Row">
+        SELECT <include refid="categoryColumns"/>
+        FROM catalog_category c
+        ORDER BY c.category_type, c.parent_id, c.sort_no, c.id
+    </select>
+
+    <select id="selectById"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminCategoryMapper$Row">
+        SELECT <include refid="categoryColumns"/>
+        FROM catalog_category c
+        WHERE c.id = #{id}
+    </select>
+
+    <select id="selectByCode"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminCategoryMapper$Row">
+        SELECT <include refid="categoryColumns"/>
+        FROM catalog_category c
+        WHERE c.category_code = #{code}
+    </select>
+
+    <select id="countReferences" resultType="long">
+        SELECT (
+            (SELECT COUNT(*) FROM product p
+              WHERE p.scene_id = #{id} OR p.craft_id = #{id}
+                 OR p.craft_sub_id = #{id} OR p.region_id = #{id})
+          + (SELECT COUNT(*) FROM product_vessel pv WHERE pv.category_id = #{id})
+          + (SELECT COUNT(*) FROM shop s WHERE s.region_id = #{id})
+          + (SELECT COUNT(*) FROM shop_application_scene sas WHERE sas.scene_category_id = #{id})
+        )
+    </select>
+
+    <select id="countChildren" resultType="long">
+        SELECT COUNT(*) FROM catalog_category WHERE parent_id = #{id}
+    </select>
+
+    <select id="maxSortNo" resultType="int">
+        SELECT COALESCE(MAX(sort_no), 0) FROM catalog_category WHERE category_type = #{type}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO catalog_category (category_code, parent_id, category_type, name,
+                                      sort_no, enabled, description, icon)
+        VALUES (#{categoryCode}, #{parentId}, #{categoryType}, #{name},
+                #{sortNo}, #{enabled}, #{description}, #{icon})
+    </insert>
+
+    <update id="update">
+        UPDATE catalog_category
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="sortNo != null">sort_no = #{sortNo},</if>
+            <if test="enabled != null">enabled = #{enabled},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="icon != null">icon = #{icon},</if>
+            updated_at = CURRENT_TIMESTAMP(3)
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateEnabled">
+        UPDATE catalog_category
+        SET enabled = #{enabled}, updated_at = CURRENT_TIMESTAMP(3)
+        WHERE id = #{id}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM catalog_category WHERE id = #{id}
+    </delete>
+
+</mapper>

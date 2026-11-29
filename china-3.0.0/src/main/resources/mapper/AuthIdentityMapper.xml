@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  登录标识读侧补充（W6-2）：微信查号 + 当前账号的身份存在性。
+  provider 写死在 SQL 里，不接受调用方传入 —— 避免"传错 provider 命中他人身份"。
+-->
+<mapper namespace="com.zhichi.zhichibackend.module.auth.mapper.AuthIdentityMapper">
+
+    <select id="selectByWechatHash"
+            resultType="com.zhichi.zhichibackend.module.auth.mapper.AuthIdentityMapper$WechatAccountRow">
+        SELECT a.id           AS userId,
+               a.user_no      AS userNo,
+               a.nickname     AS nickname,
+               a.avatar_url   AS avatarUrl,
+               a.status       AS status,
+               a.is_test      AS isTest,
+               a.deleted_at   AS deletedAt
+        FROM user_identity i
+        JOIN user_account a ON a.id = i.user_id
+        WHERE i.provider = 'wechat'
+          AND i.identity_key_hash = #{hash}
+        LIMIT 1
+    </select>
+
+    <select id="selectIdentityId" resultType="java.lang.Long">
+        SELECT id
+        FROM user_identity
+        WHERE user_id = #{userId}
+          AND provider = #{provider}
+        LIMIT 1
+    </select>
+
+</mapper>

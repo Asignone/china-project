@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.admin.mapper.AdminAccountMapper">
+
+    <!-- 列表与计数共用同一份筛选口径；deleted_at 非空一律不进列表（注销账号不可管理） -->
+    <sql id="accountWhere">
+        WHERE a.deleted_at IS NULL
+        <if test="status != null">
+            AND a.status = #{status}
+        </if>
+        <if test="isTest != null">
+            AND a.is_test = #{isTest}
+        </if>
+        <if test="role != null">
+            AND EXISTS (SELECT 1 FROM user_role r2
+                         WHERE r2.user_id = a.id AND r2.role_code = #{role})
+        </if>
+        <if test="keyword != null">
+            AND (a.user_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR a.nickname LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+    </sql>
+
+    <sql id="accountColumns">
+        a.id,
+        a.user_no,
+        a.nickname,
+        a.status,
+        a.is_test,
+        a.last_login_at,
+        a.created_at,
+        a.deleted_at,
+        (SELECT GROUP_CONCAT(r.role_code
+                             ORDER BY FIELD(r.role_code, 'admin', 'artisan', 'customer'))
+           FROM user_role r
+          WHERE r.user_id = a.id) AS roles_csv,
+        (SELECT COUNT(*) FROM shop s
+          WHERE s.owner_user_id = a.id AND s.deleted_at IS NULL) AS shop_count
+    </sql>
+
+    <select id="countAccounts" resultType="long">
+        SELECT COUNT(*)
+        FROM user_account a
+        <include refid="accountWhere"/>
+    </select>
+
+    <select id="selectAccounts"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminAccountMapper$AccountRow">
+        SELECT
+        <include refid="accountColumns"/>
+        FROM user_account a
+        <include refid="accountWhere"/>
+        ORDER BY a.created_at DESC, a.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="selectAccount"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminAccountMapper$AccountRow">
+        SELECT
+        <include refid="accountColumns"/>
+        FROM user_account a
+        WHERE a.id = #{userId}
+    </select>
+
+    <select id="selectAccountForUpdate"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminAccountMapper$AccountRow">
+        SELECT
+        <include refid="accountColumns"/>
+        FROM user_account a
+        WHERE a.id = #{userId}
+        FOR UPDATE
+    </select>
+
+    <!--
+      带源状态谓词：只允许 active ⇄ disabled，且不碰已注销账号。
+      不改 is_test、不改 deleted_at——注销是不可逆动作，不在本接口范围内。
+    -->
+    <update id="updateStatus">
+        UPDATE user_account
+        SET status = #{to},
+            updated_at = CURRENT_TIMESTAMP(3)
+        WHERE id = #{userId}
+          AND status = #{from}
+          AND deleted_at IS NULL
+    </update>
+
+    <!-- 用户详情：基础字段 + 四类业务计数（都走各自索引，且排除软删） -->
+    <select id="selectDetail"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminAccountMapper$DetailRow">
+        SELECT a.id, a.user_no, a.nickname, a.status, a.is_test, a.last_login_at, a.created_at,
+               (SELECT GROUP_CONCAT(r.role_code
+                                    ORDER BY FIELD(r.role_code, 'admin', 'artisan', 'customer'))
+                  FROM user_role r WHERE r.user_id = a.id) AS roles_csv,
+               (SELECT COUNT(*) FROM shop s
+                 WHERE s.owner_user_id = a.id AND s.deleted_at IS NULL) AS shop_count,
+               (SELECT COUNT(*) FROM orders o WHERE o.buyer_user_id = a.id) AS order_count,
+               (SELECT COUNT(*) FROM aftersale_request ar
+                 WHERE ar.applicant_user_id = a.id) AS aftersale_count,
+               (SELECT COUNT(*) FROM product_review pr WHERE pr.user_id = a.id) AS review_count,
+               (SELECT COUNT(*) FROM user_address ua
+                 WHERE ua.user_id = a.id AND ua.deleted_at IS NULL) AS address_count
+        FROM user_account a
+        WHERE a.id = #{userId}
+    </select>
+
+    <select id="selectOwnedShops"
+            resultType="com.zhichi.zhichibackend.module.admin.mapper.AdminAccountMapper$OwnerShopRow">
+        SELECT s.id, s.shop_no, s.name, s.status, s.level_code
+        FROM shop s
+        WHERE s.owner_user_id = #{userId}
+          AND s.deleted_at IS NULL
+        ORDER BY s.id
+    </select>
+
+</mapper>

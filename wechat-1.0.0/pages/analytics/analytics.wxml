@@ -1,0 +1,79 @@
+<!-- pages/analytics/analytics.wxml — 只展示真实可算的指标 -->
+<view class="page">
+
+  <!-- 区间切换 -->
+  <view class="range">
+    <view class="r {{range === item.k ? 'on' : ''}}" wx:for="{{ranges}}" wx:key="k"
+          data-k="{{item.k}}" bindtap="switchRange">{{item.n}}</view>
+  </view>
+
+  <!-- 核心指标（全部由本店订单实时计算） -->
+  <view class="kpi-grid">
+    <view class="kpi card" wx:for="{{summary}}" wx:key="k">
+      <view class="kpi-v">{{item.v}}</view>
+      <view class="kpi-k">{{item.k}}</view>
+    </view>
+  </view>
+  <view class="tip-line" wx:if="{{empty}}">当前区间没有成交订单，指标为 0 是真实结果，不是加载失败。</view>
+
+  <!-- 趋势 -->
+  <view class="panel card">
+    <view class="ph between">
+      <text class="ph-t">成交趋势</text>
+      <text class="ph-more">{{range === '7d' ? '按日' : '每 5 天'}}</text>
+    </view>
+    <view class="chart">
+      <view class="bar-col" wx:for="{{trend}}" wx:key="label">
+        <view class="bar-val">¥{{item.value}}</view>
+        <view class="bar-track">
+          <view class="bar-fill" style="height:{{item.pct}}%"></view>
+        </view>
+        <view class="bar-label">{{item.label}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 热销作品 -->
+  <view class="panel card">
+    <view class="ph between">
+      <text class="ph-t">热销作品 TOP5</text>
+      <text class="ph-more" bindtap="goWorkManage">作品管理 ›</text>
+    </view>
+    <view class="hot" wx:for="{{hotWorks}}" wx:key="id" data-id="{{item.id}}" bindtap="goWork">
+      <view class="h-rank {{index < 3 ? 'top' : ''}}">{{index + 1}}</view>
+      <view class="h-thumb" style="background:linear-gradient(150deg,{{item.hue[0]}},{{item.hue[1]}})">
+        <image class="h-img" src="{{item.cover}}" mode="aspectFill" />
+      </view>
+      <view class="h-info">
+        <view class="h-title">{{item.title}}</view>
+        <view class="h-meta">{{item.levelText}} · 销量 {{item.sales}}</view>
+      </view>
+      <view class="h-price">¥{{item.price}}</view>
+    </view>
+    <view class="tip-line" wx:if="{{!hotWorks.length}}">本店暂无在售作品。</view>
+  </view>
+
+  <!-- 暂未接入的指标：只说明原因，不给数字 -->
+  <view class="panel card">
+    <view class="ph">暂未接入</view>
+    <view class="na-row" wx:for="{{unavailableMetrics}}" wx:key="k">
+      <text class="na-k">{{item.k}}</text>
+      <text class="na-w">{{item.why}}</text>
+      <text class="na-tag">未接入</text>
+    </view>
+    <view class="tip-line">这些指标需要后端埋点/统计接口，当前不做估算，避免把推测当成经营数据。</view>
+  </view>
+
+  <!-- 粉丝 -->
+  <view class="panel card fans">
+    <view class="fans-l">
+      <view class="fans-n">{{fans.total}}</view>
+      <view class="fans-k">店铺粉丝总数</view>
+    </view>
+    <view class="fans-r">
+      <view class="fans-k">涨粉趋势需历史快照，暂未接入</view>
+    </view>
+  </view>
+
+  <view class="foot-tip">— 指标来自本店真实订单与作品数据 —</view>
+</view>

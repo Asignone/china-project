@@ -1,0 +1,114 @@
+/* pages/publish/publish.wxss */
+.page { padding: 20rpx 24rpx 80rpx; }
+
+.notice { background: #FBF0E3; border: 1rpx solid #EFE0C6; color: #A67B22; font-size: 22rpx; padding: 16rpx 22rpx; border-radius: 14rpx; line-height: 1.6; }
+
+.sec { margin-top: 20rpx; padding: 26rpx; }
+.sec-title { font-size: 30rpx; font-weight: 700; color: #3B322B; display: flex; align-items: baseline; }
+.req { color: #C0392B; margin: 0 4rpx; }
+.sec-sub { margin-left: auto; font-size: 22rpx; color: #A99B8C; font-weight: 400; }
+
+/* 图片 */
+.imgs { display: flex; flex-wrap: wrap; margin-top: 20rpx; }
+.img-cell { position: relative; width: 200rpx; height: 200rpx; margin: 0 16rpx 16rpx 0; border-radius: 16rpx; overflow: hidden; }
+.img { width: 200rpx; height: 200rpx; }
+.img-del {
+  position: absolute; top: 0; right: 0; width: 44rpx; height: 44rpx; background: rgba(0,0,0,.5);
+  color: #fff; display: flex; align-items: center; justify-content: center; border-radius: 0 0 0 16rpx;
+}
+.add { border: 2rpx dashed #D9CBB6; background: #FAF4EA; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.add-plus { font-size: 60rpx; color: #C9BCAE; line-height: 1; }
+.add-t { font-size: 22rpx; color: #BDB0A2; margin-top: 8rpx; }
+
+/* 字段 */
+.field { margin-top: 26rpx; }
+.field.col { display: flex; flex-direction: column; }
+.f-label { font-size: 26rpx; color: #6B5E52; display: block; margin-bottom: 14rpx; }
+.f-input { height: 80rpx; background: #FAF4EA; border-radius: 14rpx; padding: 0 22rpx; font-size: 28rpx; }
+.price-wrap { display: flex; align-items: center; background: #FAF4EA; border-radius: 14rpx; padding: 0 22rpx; height: 80rpx; width: 320rpx; }
+.p-sym { color: #B06550; font-weight: 700; font-size: 30rpx; margin-right: 6rpx; }
+.price-input { background: transparent; padding: 0; flex: 1; }
+.price-tip { font-size: 22rpx; color: #BDB0A2; margin-top: 10rpx; }
+
+.chip-row { display: flex; flex-wrap: wrap; }
+.chip {
+  padding: 10rpx 28rpx; margin: 0 16rpx 12rpx 0; border-radius: 999rpx;
+  border: 1rpx solid #DED0BE; font-size: 26rpx; color: #6B5E52;
+}
+.chip.on { background: #B06550; border-color: #B06550; color: #FFFCF7; }
+.chip.sm { font-size: 22rpx; padding: 8rpx 20rpx; }
+.sub-row { margin-top: 6rpx; }
+.f-tip { font-size: 20rpx; color: #B7A897; font-weight: 400; margin-left: 10rpx; }
+
+.proc-add { display: flex; align-items: center; border: 2rpx dashed #C8B9A6; border-radius: 14rpx; padding: 22rpx; }
+.pa-plus { width: 52rpx; height: 52rpx; border: 2rpx solid #B06550; color: #B06550; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 36rpx; margin-right: 16rpx; }
+.pa-t { color: #A99B8C; font-size: 24rpx; }
+
+.desc { width: 100%; min-height: 180rpx; background: #FAF4EA; border-radius: 14rpx; padding: 20rpx; font-size: 27rpx; box-sizing: border-box; }
+.desc-count { text-align: right; font-size: 22rpx; color: #BDB0A2; margin-top: 8rpx; }
+
+.agree { margin: 24rpx 8rpx; font-size: 21rpx; color: #BDB0A2; line-height: 1.6; }
+.submit { margin-top: 10rpx; height: 88rpx; line-height: 88rpx; font-size: 32rpx; }
+
+/* ---------- 新增：作品短视频 ---------- */
+.wv { position: relative; width: 100%; height: 340rpx; border-radius: 16rpx; overflow: hidden; background: #3B322B; }
+.wv-poster { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .85; }
+.wv-mask { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(59,50,43,.05) 40%, rgba(59,50,43,.72)); }
+.wv-play {
+  position: absolute; left: 50%; top: 46%; transform: translate(-50%,-50%);
+  width: 96rpx; height: 96rpx; border-radius: 50%; background: rgba(255,252,247,.92);
+  color: #B06550; display: flex; align-items: center; justify-content: center;
+  font-size: 34rpx; padding-left: 6rpx; box-sizing: border-box;
+}
+.wv-meta { position: absolute; left: 24rpx; bottom: 18rpx; }
+.wv-d { color: rgba(255,252,247,.9); font-size: 22rpx; }
+.wv-del {
+  position: absolute; top: 16rpx; right: 16rpx; width: 48rpx; height: 48rpx;
+  background: rgba(59,50,43,.6); color: #fff; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 30rpx;
+}
+.wv-add {
+  height: 170rpx; border: 1rpx dashed #DED0BE; border-radius: 16rpx;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 0 40rpx; text-align: center;
+}
+
+/* ============================================================
+ * P2-B 新建/编辑：状态条 / 主图角标 / 空态 / 底部双按钮
+ * ============================================================ */
+
+.page { padding-bottom: 200rpx; }
+
+.loading { text-align: center; padding: 80rpx 0; font-size: 25rpx; color: #A99B8C; }
+
+.empty { padding: 80rpx 40rpx; text-align: center; }
+.empty-t { display: block; font-size: 27rpx; color: #3B322B; line-height: 1.7; }
+.go-btn { margin-top: 28rpx; width: 70%; }
+
+/* 编辑态状态条：颜色随状态变化，一眼能看出"现在改的是哪一步" */
+.status-bar {
+  margin: 0 0 20rpx; padding: 20rpx 24rpx; border-radius: 14rpx;
+  background: #F6EFE6; border: 1rpx solid #E9DCCB;
+}
+.sb-t { display: block; font-size: 26rpx; font-weight: 700; color: #3B322B; }
+.sb-s { display: block; margin-top: 6rpx; font-size: 22rpx; color: #8B7E70; }
+.sb-reject { margin-top: 12rpx; font-size: 22rpx; color: #C0392B; line-height: 1.55; }
+.status-bar.st-pending { background: #FBF1DF; border-color: #EEDFC2; }
+.status-bar.st-on_sale { background: #EDF4EA; border-color: #D8E7D2; }
+.status-bar.st-rejected { background: #FDF0EC; border-color: #EFC9C0; }
+.status-bar.st-off_shelf { background: #F1EDE8; border-color: #DED6CC; }
+
+/* 首图角标 */
+.img-cell { position: relative; }
+.cover-tag {
+  position: absolute; left: 0; top: 0; font-size: 19rpx; color: #FFFCF7;
+  background: rgba(176,101,80,.92); padding: 4rpx 12rpx; border-radius: 12rpx 0 12rpx 0;
+}
+
+/* 底部操作：两个按钮等宽，占满安全区 */
+.bottombar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: flex; padding: 18rpx 24rpx calc(18rpx + env(safe-area-inset-bottom));
+  background: rgba(255,252,247,.97); border-top: 1rpx solid #EFE6DA;
+}
+.bb-btn { flex: 1; margin: 0 8rpx; font-size: 28rpx; }

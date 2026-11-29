@@ -1,0 +1,61 @@
+/* pages/category/category.wxss — 市集 三级导航（Etsy 风格） */
+/* 顶部留白由 .nav-safe 的安全区负责，此处仅留内容间距 */
+.page { padding: 0 24rpx 80rpx; }
+
+/* 搜索 */
+.searchbar { display: flex; align-items: center; margin-top: 0; }
+.search {
+  flex: 1; height: 80rpx; background: #FFFFFF; border-radius: 999rpx;
+  display: flex; align-items: center; padding: 0 26rpx;
+  box-shadow: 0 4rpx 18rpx rgba(44, 37, 33, 0.06);
+}
+.s-icon { font-size: 34rpx; color: #B06550; margin-right: 12rpx; }
+/* 显式给高度：flex 子项在某些基础库/机型下不撑开 input，会出现"看得见但点不中输入" */
+.s-input { flex: 1; height: 80rpx; line-height: 80rpx; font-size: 27rpx; color: #2C2521; }
+.s-clear { color: #BDB0A2; padding: 0 8rpx; font-size: 32rpx; }
+.avatar {
+  width: 68rpx; height: 68rpx; border-radius: 50%; margin-left: 16rpx;
+  background: #F3EAE4; overflow: hidden; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4rpx 14rpx rgba(44, 37, 33, 0.08);
+}
+.av-img { width: 100%; height: 100%; }
+.av-t { font-size: 26rpx; color: #B06550; font-weight: 700; }
+
+/* 一级 · 场景 */
+.cats { white-space: nowrap; margin-top: 24rpx; }
+.cat {
+  display: inline-block; padding: 14rpx 32rpx; margin-right: 16rpx;
+  font-size: 28rpx; color: #6B5E52; border-radius: 999rpx;
+  background: #FFFFFF;
+  box-shadow: inset 0 0 0 1rpx #E8E0D8;
+}
+.cat.on { background: #2C2521; color: #FFFFFF; font-weight: 700; box-shadow: none; }
+.cat.sm { padding: 10rpx 24rpx; font-size: 24rpx; margin-right: 12rpx; }
+
+/* 二级标签 · 器形 */
+.subtags { white-space: nowrap; margin-top: 18rpx; }
+.sub {
+  display: inline-block; padding: 10rpx 24rpx; margin-right: 12rpx;
+  font-size: 24rpx; color: #6B5E52; border-radius: 999rpx;
+  background: #FFFFFF; box-shadow: inset 0 0 0 1rpx #E8E0D8;
+}
+.sub.on { background: #B06550; color: #FFFFFF; box-shadow: none; font-weight: 600; }
+.sub.sm { font-size: 22rpx; padding: 8rpx 20rpx; }
+.craftsub { margin-top: 14rpx; }
+.craft-cats { margin-top: 14rpx; }
+
+/* 排序 */
+.sortbar { display: flex; align-items: center; margin: 28rpx 0 8rpx; }
+.sort { font-size: 26rpx; color: #8E8379; padding: 10rpx 22rpx 10rpx 0; }
+.sort.on { color: #2C2521; font-weight: 700; }
+
+.stat { font-size: 24rpx; color: #A99B8C; padding: 6rpx 8rpx 18rpx; }
+
+.empty { display: flex; flex-direction: column; align-items: center; padding: 120rpx 0; }
+.empty-ico { font-size: 100rpx; opacity: .4; }
+.empty-t { color: #A99B8C; margin: 20rpx 0 30rpx; }
+.mini { width: 220rpx; font-size: 26rpx; height: 66rpx; line-height: 62rpx; padding: 0; }
+
+.grid { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.cell { width: 48.4%; margin-bottom: 26rpx; }

@@ -1,0 +1,73 @@
+<!-- pages/category/category.wxml — 市集：场景 → 器形 → 工艺 三级导航 -->
+<view class="page">
+
+  <!-- 顶部安全区：胶囊同栏，不放标题；搜索栏直接置顶 -->
+  <view class="nav-safe" style="{{navStyle}}"></view>
+
+  <!-- 搜索栏 -->
+  <view class="searchbar">
+    <view class="search">
+      <text class="s-icon">⌕</text>
+      <input class="s-input" placeholder="搜索 盖碗 · 茶壶 · 瓷板画 · 店铺" value="{{keyword}}"
+             focus="{{searchFocus}}" bindinput="onKeyword" bindconfirm="onSearchConfirm"
+             confirm-type="search" />
+      <text wx:if="{{keyword}}" class="s-clear" bindtap="clearKeyword">×</text>
+    </view>
+    <view class="avatar" bindtap="goProfile">
+      <image wx:if="{{user.avatarUrl}}" class="av-img" src="{{user.avatarUrl}}" mode="aspectFill" />
+      <text wx:else class="av-t">{{user.avatarText || '瓷'}}</text>
+    </view>
+  </view>
+
+  <!-- 一级目录 · 场景 -->
+  <scroll-view class="cats" scroll-x enhanced show-scrollbar="{{false}}">
+    <view class="cat {{activeScene === item.id ? 'on' : ''}}" wx:for="{{scenes}}" wx:key="id"
+          data-id="{{item.id}}" bindtap="tapScene">{{item.name}}</view>
+  </scroll-view>
+
+  <!-- 二级目录 · 器形 -->
+  <block wx:if="{{activeScene !== 'all'}}">
+    <scroll-view class="subtags" scroll-x enhanced show-scrollbar="{{false}}">
+      <view class="sub {{activeSub === item ? 'on' : ''}}" wx:for="{{vesselTags}}" wx:key="*this"
+            data-v="{{item}}" bindtap="tapSub">{{item}}</view>
+    </scroll-view>
+
+    <!-- 三级目录 · 工艺 -->
+    <block wx:if="{{activeSub !== '全部'}}">
+      <scroll-view class="cats craft-cats" scroll-x enhanced show-scrollbar="{{false}}">
+        <view class="cat sm {{activeCraft === item.id ? 'on' : ''}}" wx:for="{{craftsAvail}}" wx:key="id"
+              data-id="{{item.id}}" bindtap="tapCraft">{{item.name}}</view>
+      </scroll-view>
+
+      <scroll-view class="subtags craftsub" wx:if="{{craftSubs.length > 0}}" scroll-x enhanced show-scrollbar="{{false}}">
+        <view class="sub sm {{activeCraftSub === item ? 'on' : ''}}" wx:for="{{craftSubs}}" wx:key="*this"
+              data-v="{{item}}" bindtap="tapCraftSub">{{item}}</view>
+      </scroll-view>
+    </block>
+  </block>
+
+  <!-- 排序栏 -->
+  <view class="sortbar">
+    <view class="sort {{sort==='recommend'?'on':''}}" data-s="recommend" bindtap="onSort">推荐</view>
+    <view class="sort {{sort==='newest'?'on':''}}" data-s="newest" bindtap="onSort">最新</view>
+    <view class="sort {{sort==='priceAsc'?'on':''}}" data-s="priceAsc" bindtap="onSort">价格↑</view>
+    <view class="sort {{sort==='priceDesc'?'on':''}}" data-s="priceDesc" bindtap="onSort">价格↓</view>
+  </view>
+
+  <!-- 结果统计 -->
+  <view class="stat">共 {{list.length}} 件作品</view>
+
+  <!-- 空态 -->
+  <view class="empty" wx:if="{{list.length === 0}}">
+    <text class="empty-ico">🫙</text>
+    <text class="empty-t">没有找到相关作品</text>
+    <button class="btn-outline mini" bindtap="resetFilter">清空筛选</button>
+  </view>
+
+  <!-- 作品双列 -->
+  <view class="grid">
+    <view class="cell" wx:for="{{list}}" wx:key="id">
+      <product-card item="{{item}}" bind:tap="tapWork" />
+    </view>
+  </view>
+</view>

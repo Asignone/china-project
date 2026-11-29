@@ -1,0 +1,39 @@
+/* pages/service/service.wxss */
+.page { padding: 20rpx 24rpx 60rpx; }
+.card { margin-bottom: 20rpx; }
+.ph { font-size: 30rpx; font-weight: 700; color: #3B322B; margin-bottom: 18rpx; padding-left: 16rpx; border-left: 6rpx solid #B06550; }
+
+.hero { display: flex; align-items: center; background: linear-gradient(135deg, #C87B5A, #8C4A38); border-radius: 24rpx; padding: 30rpx 28rpx; }
+.hero-av {
+  width: 92rpx; height: 92rpx; border-radius: 50%; background: rgba(255,252,247,.24);
+  color: #FFFCF7; font-size: 40rpx; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; margin-right: 20rpx;
+}
+.hero-info { flex: 1; }
+.hero-t { font-size: 30rpx; font-weight: 700; color: #FFFCF7; }
+.hero-s { margin-top: 8rpx; font-size: 22rpx; color: rgba(255,252,247,.86); }
+.hero-chat {
+  background: #FFFCF7; color: #B06550; font-size: 25rpx; font-weight: 600;
+  padding: 14rpx 26rpx; border-radius: 999rpx;
+}
+
+.menu-item { display: flex; align-items: center; padding: 24rpx 4rpx; border-bottom: 1rpx solid #F7EFE4; font-size: 28rpx; color: #3B322B; }
+.menu-item:last-child { border-bottom: none; }
+.mi-ico { margin-right: 18rpx; font-size: 32rpx; }
+.mi-val { margin-left: auto; color: #BDB0A2; font-size: 23rpx; }
+.arrow { margin-left: 10rpx; color: #C9BCAE; }
+
+.faq-group { font-size: 24rpx; color: #B06550; font-weight: 700; margin: 18rpx 0 10rpx; letter-spacing: 1rpx; }
+.faq-group:first-of-type { margin-top: 0; }
+.faq { border-bottom: 1rpx solid #F7EFE4; }
+.faq:last-child { border-bottom: none; }
+.faq-q { display: flex; align-items: center; padding: 22rpx 4rpx; }
+.fq-t { flex: 1; font-size: 27rpx; color: #3B322B; }
+.fq-arrow { color: #B06550; font-size: 32rpx; width: 40rpx; text-align: right; }
+.faq-a { font-size: 25rpx; color: #7A6C5E; line-height: 1.7; padding: 0 4rpx 22rpx; }
+
+.ta {
+  width: 100%; min-height: 170rpx; background: #FBF6EE; border-radius: 16rpx;
+  padding: 22rpx; box-sizing: border-box; font-size: 27rpx; color: #3B322B;
+}
+.fb-btn { width: 100%; height: 84rpx; line-height: 84rpx; font-size: 29rpx; margin-top: 20rpx; }

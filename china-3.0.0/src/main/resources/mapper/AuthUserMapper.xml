@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhichi.zhichibackend.module.auth.mapper.AuthUserMapper">
+
+    <!-- 登录查号：身份哈希唯一命中，再取账号状态与 is_test -->
+    <select id="selectByPhoneHash"
+            resultType="com.zhichi.zhichibackend.module.auth.mapper.AuthUserMapper$IdentityAccountRow">
+        SELECT a.id            AS userId,
+               a.user_no       AS userNo,
+               a.nickname      AS nickname,
+               a.avatar_url    AS avatarUrl,
+               a.status        AS status,
+               a.is_test       AS isTest,
+               a.deleted_at    AS deletedAt,
+               i.encrypted_value AS encryptedValue
+        FROM user_identity i
+        JOIN user_account a ON a.id = i.user_id
+        WHERE i.provider = 'phone'
+          AND i.identity_key_hash = #{hash}
+        LIMIT 1
+    </select>
+
+    <!-- 角色只认数据库；按固定顺序输出，便于前端稳定渲染 -->
+    <!-- 会话恢复：按账号主键取账号 + 手机身份密文（解密后得到 phoneMask）；身份可能缺失，LEFT JOIN 兜底 -->
+    <select id="selectByUserId"
+            resultType="com.zhichi.zhichibackend.module.auth.mapper.AuthUserMapper$IdentityAccountRow">
+        SELECT a.id               AS userId,
+               a.user_no          AS userNo,
+               a.nickname         AS nickname,
+               a.avatar_url       AS avatarUrl,
+               a.status           AS status,
+               a.is_test          AS isTest,
+               a.deleted_at       AS deletedAt,
+               i.encrypted_value  AS encryptedValue
+        FROM user_account a
+        LEFT JOIN user_identity i
+               ON i.user_id = a.id
+              AND i.provider = 'phone'
+        WHERE a.id = #{userId}
+        LIMIT 1
+    </select>
+
+    <select id="selectRoles" resultType="string">
+        SELECT role_code
+        FROM user_role
+        WHERE user_id = #{userId}
+        ORDER BY FIELD(role_code, 'admin', 'artisan', 'customer')
+    </select>
+
+    <select id="selectShopByOwner"
+            resultType="com.zhichi.zhichibackend.module.auth.mapper.AuthUserMapper$ShopRow">
+        SELECT shop_no     AS shopNo,
+               name        AS name,
+               level_code  AS levelCode,
+               city        AS city
+        FROM shop
+        WHERE owner_user_id = #{userId}
+          AND deleted_at IS NULL
+        ORDER BY id
+        LIMIT 1
+    </select>
+
+    <select id="selectProfile"
+            resultType="com.zhichi.zhichibackend.module.auth.mapper.AuthUserMapper$ProfileRow">
+        SELECT province, city, district
+        FROM user_profile
+        WHERE user_id = #{userId}
+    </select>
+
+    <!-- 建号：user_no 来自 user_no_seq；is_test 由调用方决定（W5 Stage 1）：
+         开发固定码通道 = 1（测试号），短信通道 = 0（正式号）。C 端可见性依赖此列，不可写死。 -->
+    <insert id="insertAccount" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO user_account (user_no, nickname, status, is_test)
+        VALUES (#{userNo}, #{nickname}, #{status}, #{isTest})
+    </insert>
+
+    <insert id="insertIdentity">
+        INSERT INTO user_identity (user_id, provider, identity_key_hash, encrypted_value, verified_at)
+        VALUES (#{userId}, #{provider}, #{hash},
+                #{encrypted,jdbcType=VARBINARY}, CURRENT_TIMESTAMP(3))
+    </insert>
+
+    <insert id="insertRole">
+        INSERT INTO user_role (user_id, role_code) VALUES (#{userId}, #{roleCode})
+    </insert>
+
+    <!-- T0-5：授予角色并记录授予人（审批管理员）。uk_user_role 兜底防重复。 -->
+    <insert id="insertRoleWithGrant">
+        INSERT INTO user_role (user_id, role_code, granted_by)
+        VALUES (#{userId}, #{roleCode}, #{grantedBy})
+    </insert>
+
+    <!-- T0-5：撤销角色（物理删除，角色是状态数据非审计数据）。 -->
+    <delete id="deleteRole">
+        DELETE FROM user_role WHERE user_id = #{userId} AND role_code = #{roleCode}
+    </delete>
+
+    <insert id="insertProfile">
+        INSERT INTO user_profile (user_id) VALUES (#{userId})
+    </insert>
+
+    <insert id="insertPrivacySetting">
+        INSERT INTO user_privacy_setting (user_id) VALUES (#{userId})
+    </insert>
+
+    <update id="updateLastLogin">
+        UPDATE user_account SET last_login_at = CURRENT_TIMESTAMP(3) WHERE id = #{userId}
+    </update>
+
+    <!-- P3 匠人审核：按对外编号反查主键（只回 id，不带出任何账号字段） -->
+    <select id="selectIdByUserNo" resultType="long">
+        SELECT id
+        FROM user_account
+        WHERE user_no = #{userNo}
+    </select>
+
+</mapper>
